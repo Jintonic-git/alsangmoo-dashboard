@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>알상무 지표추적자 대시보드</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="./dashboard_data.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182133;
+      --border: #232f46;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --up: #ef4444;
+      --down: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Malgun Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1420px; margin: 0 auto; padding: 20px 20px 60px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .title-area h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+    .title-area .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pill-info {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 12px; font-size: 12px; color: var(--muted);
+    }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 12px; font-size: 12px; cursor: pointer; font-weight: 600;
+    }
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn.active { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+
+    /* Flow bar */
+    .flow-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .flow-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .flow-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
+    .flow-head .date { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .flow-items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .flow-box {
+      background: var(--panel-2); border-radius: 8px; padding: 8px 10px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .flow-box .lbl { font-size: 11px; color: var(--muted); }
+    .flow-box .val { font-size: 14px; font-weight: 700; }
+
+    /* Main chart section */
+    .chart-panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 20px; margin-bottom: 22px;
+    }
+    .chart-top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+      gap: 14px; margin-bottom: 14px;
+    }
+    .chart-title-wrap h2 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .chart-price { font-size: 26px; font-weight: 800; margin-top: 4px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .chart-meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .chart-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-group { display: inline-flex; background: var(--bg); padding: 3px; border-radius: 9px; border: 1px solid var(--border); gap: 2px; }
+    .btn-group button {
+      border: none; background: transparent; color: var(--muted); padding: 5px 10px;
+      font-size: 12px; border-radius: 6px; cursor: pointer; font-weight: 600;
+    }
+    .btn-group button.active { background: var(--panel-2); color: #fff; }
+    .ma-toggles { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+    .ma-toggles label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .chart-canvas-wrap { position: relative; height: 340px; width: 100%; }
+    .ma-strip {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-top: 12px;
+      border-top: 1px solid var(--border); font-size: 12px;
+    }
+    .ma-chip {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 5px 10px; color: var(--muted);
+    }
+    .ma-chip strong { color: var(--text); }
+
+    /* Category tabs & cards */
+    .cat-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 12px; margin-bottom: 26px;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px 14px; cursor: pointer; transition: border-color 0.15s, transform 0.12s;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: #151f33; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .card-name { font-size: 13px; font-weight: 700; color: var(--text); }
+    .card-cat { font-size: 10px; color: var(--muted); background: var(--panel-2); padding: 2px 6px; border-radius: 999px; }
+    .card-val-row { display: flex; justify-content: space-between; align-items: baseline; }
+    .card-val { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+    .card-chg { font-size: 12px; font-weight: 700; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .flat { color: var(--muted); }
+    .card-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+    .badge {
+      font-size: 10px; padding: 2px 6px; border-radius: 5px; font-weight: 600;
+      background: var(--panel-2); color: var(--muted);
+    }
+    .badge.bull { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+    .badge.bear { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+    .badge.warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .spark { width: 100%; height: 34px; margin-top: 2px; }
+
+    /* Summaries detail viewer */
+    .section-title { font-size: 16px; font-weight: 700; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+    .summary-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .summary-viewer {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px 22px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .sv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .sv-title { font-size: 17px; font-weight: 800; color: #fff; margin: 4px 0 0; }
+    .sv-oneline {
+      background: rgba(56, 189, 248, 0.08); border-left: 3px solid var(--accent);
+      padding: 12px 14px; border-radius: 0 10px 10px 0; font-size: 13.5px; color: #e2e8f0; line-height: 1.6;
+    }
+    .sv-opinions {
+      background: rgba(245, 158, 11, 0.08); border-left: 3px solid var(--amber);
+      padding: 12px 14px; border-radius: 0 10px 10px 0; font-size: 13px; color: #f8fafc; white-space: pre-line; line-height: 1.65;
+    }
+    .sv-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 12px; }
+    .sv-sec-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .sv-sec-card h4 { margin: 0 0 8px; font-size: 14px; color: var(--accent); }
+    .sv-sec-card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #d6e0f0; line-height: 1.55; }
+    .sv-quotes-wrap { overflow-x: auto; }
+    .sv-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
+    .sv-table th, .sv-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    .sv-table th { background: var(--panel-2); color: var(--accent); font-weight: 700; white-space: nowrap; }
+    .sv-table td { color: #d6e0f0; line-height: 1.5; }
+    .summary-title { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; }
+    .summary-title:hover { text-decoration: underline; }
+    footer {
+      margin-top: 30px; padding-top: 14px; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 11.5px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-area">
+      <h1>📊 알상무 지표추적자 대시보드</h1>
+      <div class="sub">한국식 컬러(상승 빨강 / 하락 파랑) · 일봉(5·20·60·120일선) &amp; 주봉(20·60주선) 자동 추적</div>
+    </div>
+    <div class="header-actions">
+      <span class="pill-info" id="updatedAt">업데이트: -</span>
+      <button class="btn" id="btnExportCsv">⬇ 최신 CSV 다운로드</button>
+    </div>
+  </header>
+
+  <section class="flow-grid" id="flowGrid"></section>
+
+  <section class="chart-panel" id="flowTrendPanel">
+    <div class="chart-top">
+      <div class="chart-title-wrap">
+        <h2 id="flowChartTitle">🌍 외국인 매수·매도 수급 추세 (코스피)</h2>
+        <div class="chart-meta">일별 순매수(막대, 좌축 · 억 원) + 기간 누적 외국인 순매수(노란선, 우축 · 억 원)</div>
+      </div>
+      <div class="chart-controls">
+        <div class="btn-group" id="flowMktGroup">
+          <button data-mkt="kospi" class="active">코스피</button>
+          <button data-mkt="kosdaq">코스닥</button>
+        </div>
+        <div class="btn-group" id="flowRangeGroup">
+          <button data-frange="20">1M</button>
+          <button data-frange="60">3M</button>
+          <button data-frange="125">6M</button>
+          <button data-frange="250">1Y</button>
+          <button data-frange="520" class="active">2Y</button>
+        </div>
+        <div class="ma-toggles">
+          <label><input type="checkbox" id="chkFlowInst" /> <span class="dot" style="background:#10b981"></span>기관</label>
+          <label><input type="checkbox" id="chkFlowPers" /> <span class="dot" style="background:#a855f7"></span>개인</label>
+        </div>
+      </div>
+    </div>
+    <div class="chart-canvas-wrap" style="height:260px;">
+      <canvas id="flowChart"></canvas>
+    </div>
+    <div class="ma-strip" id="flowSummaryStrip"></div>
+  </section>
+
+  <section class="chart-panel">
+    <div class="chart-top">
+      <div class="chart-title-wrap">
+        <h2 id="chartName">지표 로딩 중...</h2>
+        <div class="chart-price">
+          <span id="chartVal">-</span>
+          <span id="chartChg" style="font-size:15px;">-</span>
+        </div>
+        <div class="chart-meta" id="chartMeta">-</div>
+      </div>
+      <div class="chart-controls">
+        <div class="btn-group" id="tfGroup">
+          <button data-tf="daily" class="active">일봉</button>
+          <button data-tf="weekly">주봉</button>
+        </div>
+        <div class="btn-group" id="rangeGroup">
+          <button data-range="22">1M</button>
+          <button data-range="65">3M</button>
+          <button data-range="130" class="active">6M</button>
+          <button data-range="260">1Y</button>
+        </div>
+        <div class="ma-toggles" id="maToggles">
+          <label><input type="checkbox" id="chkMa5" /> <span class="dot" style="background:#f472b6"></span>5일</label>
+          <label><input type="checkbox" id="chkMa20" checked /> <span class="dot" style="background:#f59e0b"></span>20선</label>
+          <label><input type="checkbox" id="chkMa60" checked /> <span class="dot" style="background:#10b981"></span>60선</label>
+          <label><input type="checkbox" id="chkMa120" checked /> <span class="dot" style="background:#a855f7"></span>120선</label>
+        </div>
+      </div>
+    </div>
+    <div class="chart-canvas-wrap">
+      <canvas id="mainChart"></canvas>
+    </div>
+    <div class="ma-strip" id="maStrip"></div>
+  </section>
+
+  <div class="cat-tabs" id="catTabs"></div>
+  <section class="cards-grid" id="cardsGrid"></section>
+
+  <h3 class="section-title">📝 알상무 영상 상세 요약 &amp; 인사이트 (최근 7개 방송 선택)</h3>
+  <div class="summary-tabs" id="summaryTabs"></div>
+  <section class="summary-viewer" id="summaryViewer"></section>
+
+  <footer>
+    데이터 출처: Yahoo Finance(글로벌 지수·환율·선물·미10년·대표종목), 네이버 금융/KRX(국내 수급·거래대금·한국 국고채 3년물), 일본 재무성 MOF 공식 CSV(일본 국채 30년물).<br />
+    데이터 갱신 명령: <code>powershell -ExecutionPolicy Bypass -File C:\Users\jinwo\.gemini\antigravity\scratch\youtube-summaries\dashboard\fetch_indicators.ps1</code>
+  </footer>
+</div>
+
+<script>
+(function () {
+  const DATA = window.INDICATOR_DATA;
+  if (!DATA || !DATA.series) {
+    document.body.innerHTML = '<div style="padding:40px;color:#fff">dashboard_data.js를 찾을 수 없습니다. fetch_indicators.ps1을 먼저 실행해 주세요.</div>';
+    return;
+  }
+
+  document.getElementById('updatedAt').textContent = '기준 업데이트: ' + DATA.updatedAt;
+
+  const state = {
+    selectedId: DATA.series[0]?.id || 'kospi',
+    category: '전체',
+    tf: 'daily',
+    range: 130,
+    flowMkt: 'kospi',
+    flowRange: 520,
+    summaryIdx: 0
+  };
+
+  let chartInstance = null;
+  let flowChartInstance = null;
+
+  function fmtEok(v) {
+    if (v === null || v === undefined || Number.isNaN(v)) return '-';
+    const abs = Math.abs(v);
+    const sign = v > 0 ? '+' : (v < 0 ? '-' : '');
+    if (abs >= 10000) {
+      return sign + (abs / 10000).toFixed(2) + '조';
+    }
+    return sign + Math.round(abs).toLocaleString('ko-KR') + '억';
+  }
+
+  function fmtNum(v, dec) {
+    if (v === null || v === undefined || Number.isNaN(v)) return '-';
+    return Number(v).toLocaleString('ko-KR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+
+  function chgClass(v) {
+    if (v > 0) return 'up';
+    if (v < 0) return 'down';
+    return 'flat';
+  }
+
+  function signStr(v, dec) {
+    const s = v > 0 ? '+' : '';
+    return s + fmtNum(v, dec);
+  }
+
+  // 1. Render KR Flow
+  function renderFlow() {
+    const el = document.getElementById('flowGrid');
+    const markets = [
+      { key: 'KOSPI', label: '코스피 수급 (억 원)' },
+      { key: 'KOSDAQ', label: '코스닥 수급 (억 원)' }
+    ];
+    el.innerHTML = markets.map(m => {
+      const f = DATA.krFlow && DATA.krFlow[m.key];
+      if (!f) return '';
+      return `
+        <div class="flow-card">
+          <div class="flow-head">
+            <span>${m.label} ${f.tradingValue ? '· 거래대금 ' + f.tradingValue : ''}</span>
+            <span class="date">${f.date} 기준</span>
+          </div>
+          <div class="flow-items">
+            <div class="flow-box">
+              <span class="lbl">외국인</span>
+              <span class="val ${chgClass(f.foreign)}">${signStr(f.foreign, 0)}억</span>
+            </div>
+            <div class="flow-box">
+              <span class="lbl">기관</span>
+              <span class="val ${chgClass(f.institution)}">${signStr(f.institution, 0)}억</span>
+            </div>
+            <div class="flow-box">
+              <span class="lbl">개인</span>
+              <span class="val ${chgClass(f.personal)}">${signStr(f.personal, 0)}억</span>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // 1b. Render Foreign Flow Trend Chart
+  function renderFlowTrend() {
+    const hist = DATA.krFlowHistory || [];
+    if (!hist.length) return;
+    const mkt = state.flowMkt;
+    const mktLabel = mkt === 'kospi' ? '코스피' : '코스닥';
+    document.getElementById('flowChartTitle').textContent = `🌍 외국인 매수·매도 수급 추세 (${mktLabel})`;
+
+    const slice = hist.slice(-state.flowRange);
+    const labels = slice.map(x => state.flowRange > 130 ? x.date.slice(2) : x.date.slice(5));
+    const foreignDaily = slice.map(x => (x[mkt] ? x[mkt].foreign : 0));
+    const instDaily = slice.map(x => (x[mkt] ? x[mkt].institution : 0));
+    const persDaily = slice.map(x => (x[mkt] ? x[mkt].personal : 0));
+
+    let running = 0;
+    const foreignCum = foreignDaily.map(v => { running += v; return Math.round(running); });
+
+    const datasets = [
+      {
+        type: 'bar',
+        label: '외국인 일별 (억)',
+        data: foreignDaily,
+        backgroundColor: foreignDaily.map(v => v >= 0 ? 'rgba(239, 68, 68, 0.72)' : 'rgba(59, 130, 246, 0.72)'),
+        borderRadius: 3,
+        yAxisID: 'y',
+        order: 2
+      },
+      {
+        type: 'line',
+        label: '외국인 누적 추세 (억)',
+        data: foreignCum,
+        borderColor: '#f59e0b',
+        backgroundColor: 'rgba(245, 158, 11, 0.12)',
+        borderWidth: 2.4,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        tension: 0.15,
+        yAxisID: 'y1',
+        order: 1
+      }
+    ];
+
+    if (document.getElementById('chkFlowInst').checked) {
+      datasets.push({
+        type: 'line',
+        label: '기관 일별 (억)',
+        data: instDaily,
+        borderColor: '#10b981',
+        borderWidth: 1.4,
+        pointRadius: 0,
+        yAxisID: 'y',
+        order: 3
+      });
+    }
+    if (document.getElementById('chkFlowPers').checked) {
+      datasets.push({
+        type: 'line',
+        label: '개인 일별 (억)',
+        data: persDaily,
+        borderColor: '#a855f7',
+        borderWidth: 1.4,
+        pointRadius: 0,
+        yAxisID: 'y',
+        order: 4
+      });
+    }
+
+    if (flowChartInstance) flowChartInstance.destroy();
+    const ctx = document.getElementById('flowChart').getContext('2d');
+    flowChartInstance = new Chart(ctx, {
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 12 } } },
+          tooltip: {
+            backgroundColor: '#0f172a', borderColor: '#334155', borderWidth: 1,
+            titleColor: '#f8fafc', bodyColor: '#e2e8f0'
+          }
+        },
+        scales: {
+          x: { ticks: { color: '#8b9bb4', maxTicksLimit: 12 }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          y: {
+            position: 'left',
+            title: { display: true, text: '일별 (억)', color: '#8b9bb4', font: { size: 11 } },
+            ticks: { color: '#8b9bb4' },
+            grid: { color: 'rgba(255,255,255,0.06)' }
+          },
+          y1: {
+            position: 'right',
+            title: { display: true, text: '누적 (억)', color: '#f59e0b', font: { size: 11 } },
+            ticks: { color: '#fbbf24' },
+            grid: { drawOnChartArea: false }
+          }
+        }
+      }
+    });
+
+    const sumLast = (n) => hist.slice(-n).reduce((acc, x) => acc + (x[mkt] ? x[mkt].foreign : 0), 0);
+    const s5 = sumLast(5), s20 = sumLast(20), s60 = sumLast(60), s250 = sumLast(250), sAll = sumLast(hist.length);
+    const buyDays20 = hist.slice(-20).filter(x => x[mkt] && x[mkt].foreign > 0).length;
+    document.getElementById('flowSummaryStrip').innerHTML = `
+      <div class="ma-chip">5일 누적: <strong class="${chgClass(s5)}">${fmtEok(s5)}</strong></div>
+      <div class="ma-chip">20일 누적: <strong class="${chgClass(s20)}">${fmtEok(s20)}</strong> (순매수 ${buyDays20}/20일)</div>
+      <div class="ma-chip">60일 누적: <strong class="${chgClass(s60)}">${fmtEok(s60)}</strong></div>
+      <div class="ma-chip">1년 누적: <strong class="${chgClass(s250)}">${fmtEok(s250)}</strong></div>
+      <div class="ma-chip">2년(${hist.length}일) 누적: <strong class="${chgClass(sAll)}">${fmtEok(sAll)}</strong></div>
+    `;
+  }
+
+  // 2. Render Category Tabs
+  function renderCatTabs() {
+    const cats = ['전체', ...new Set(DATA.series.map(s => s.category))];
+    const el = document.getElementById('catTabs');
+    el.innerHTML = cats.map(c =>
+      `<button class="btn ${state.category === c ? 'active' : ''}" data-cat="${c}">${c}</button>`
+    ).join('');
+    el.querySelectorAll('button').forEach(b => {
+      b.onclick = () => { state.category = b.dataset.cat; renderCatTabs(); renderCards(); };
+    });
+  }
+
+  function makeSparkline(points, isUp) {
+    if (!points || points.length < 2) return '';
+    const slice = points.slice(-30);
+    const vals = slice.map(p => p.c);
+    const min = Math.min(...vals), max = Math.max(...vals);
+    const span = max - min || 1;
+    const w = 200, h = 32;
+    const coords = vals.map((v, i) => {
+      const x = (i / (vals.length - 1)) * w;
+      const y = h - ((v - min) / span) * (h - 4) - 2;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    const stroke = isUp ? '#ef4444' : '#3b82f6';
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+      <polyline fill="none" stroke="${stroke}" stroke-width="1.8" points="${coords}" />
+    </svg>`;
+  }
+
+  function getWatchBadge(s) {
+    if (!s.latest) return '';
+    const v = s.latest.value;
+    if (s.id === 'vix' && v <= 16) return '<span class="badge warn">저변동성 경계</span>';
+    if (s.id === 'us10y' && v >= 5.0) return '<span class="badge warn">5% 돌파</span>';
+    if (s.id === 'usdkrw' && v >= 1340) return '<span class="badge warn">1,340원 상회</span>';
+    if (s.id === 'kospi' && v >= 5000) return '<span class="badge bull">5,000 방어</span>';
+    return '';
+  }
+
+  // 3. Render Cards
+  function renderCards() {
+    const el = document.getElementById('cardsGrid');
+    const items = state.category === '전체'
+      ? DATA.series
+      : DATA.series.filter(s => s.category === state.category);
+
+    el.innerHTML = items.map(s => {
+      const l = s.latest;
+      if (!l) {
+        return `<div class="card"><div class="card-name">${s.name}</div><div class="flat">데이터 없음</div></div>`;
+      }
+      const cls = chgClass(l.changePct);
+      const ma20Badge = l.aboveMa20 === null ? '' :
+        (l.aboveMa20 ? '<span class="badge bull">20일선 위</span>' : '<span class="badge bear">20일선 아래</span>');
+      const ma60Badge = l.aboveMa60 === null ? '' :
+        (l.aboveMa60 ? '<span class="badge bull">60일선 위</span>' : '<span class="badge bear">60일선 아래</span>');
+      return `
+        <div class="card ${s.id === state.selectedId ? 'selected' : ''}" data-id="${s.id}">
+          <div class="card-top">
+            <span class="card-name">${s.name}</span>
+            <span class="card-cat">${s.category}</span>
+          </div>
+          <div class="card-val-row">
+            <span class="card-val">${fmtNum(l.value, s.decimals)}<span style="font-size:12px;color:var(--muted);margin-left:3px">${s.unit}</span></span>
+            <span class="card-chg ${cls}">${signStr(l.changePct, 2)}%</span>
+          </div>
+          ${makeSparkline(s.daily, l.changePct >= 0)}
+          <div class="card-badges">
+            ${ma20Badge}${ma60Badge}${getWatchBadge(s)}
+            <span class="badge">${l.date.slice(5)}</span>
+          </div>
+        </div>`;
+    }).join('');
+
+    el.querySelectorAll('.card').forEach(c => {
+      c.onclick = () => {
+        state.selectedId = c.dataset.id;
+        renderCards();
+        renderMainChart();
+      };
+    });
+  }
+
+  // 4. Render Main Chart
+  function renderMainChart() {
+    const s = DATA.series.find(x => x.id === state.selectedId) || DATA.series[0];
+    if (!s || !s.latest) return;
+    const l = s.latest;
+    const isWeekly = state.tf === 'weekly';
+
+    document.getElementById('chartName').innerHTML =
+      `${s.name} <span class="badge">${s.category}</span> <span class="badge">${s.source}</span>`;
+    document.getElementById('chartVal').textContent = `${fmtNum(l.value, s.decimals)} ${s.unit}`;
+    const chgEl = document.getElementById('chartChg');
+    chgEl.className = chgClass(l.changePct);
+    chgEl.textContent = `${signStr(l.change, s.decimals)} (${signStr(l.changePct, 2)}%)`;
+    document.getElementById('chartMeta').textContent = `기준일: ${l.date} · 알상무 체크포인트: ${s.note || '-'}`;
+
+    // Toggle MA checkbox visibility for weekly vs daily
+    document.getElementById('chkMa5').parentElement.style.display = isWeekly ? 'none' : 'inline-flex';
+    document.getElementById('chkMa120').parentElement.style.display = isWeekly ? 'none' : 'inline-flex';
+
+    const rawArr = isWeekly ? s.weekly : s.daily;
+    const count = isWeekly ? Math.max(26, Math.round(state.range / 4)) : state.range;
+    const pts = rawArr.slice(-count);
+
+    const labels = pts.map(p => p.d);
+    const datasets = [
+      {
+        label: s.name,
+        data: pts.map(p => p.c),
+        borderColor: '#38bdf8',
+        backgroundColor: 'rgba(56, 189, 248, 0.08)',
+        borderWidth: 2.2,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        fill: true,
+        tension: 0.1
+      }
+    ];
+
+    if (!isWeekly && document.getElementById('chkMa5').checked) {
+      datasets.push({ label: '5일선', data: pts.map(p => p.ma5), borderColor: '#f472b6', borderWidth: 1.3, pointRadius: 0, fill: false });
+    }
+    if (document.getElementById('chkMa20').checked) {
+      datasets.push({ label: isWeekly ? '20주선' : '20일선', data: pts.map(p => p.ma20), borderColor: '#f59e0b', borderWidth: 1.6, pointRadius: 0, fill: false });
+    }
+    if (document.getElementById('chkMa60').checked) {
+      datasets.push({ label: isWeekly ? '60주선' : '60일선', data: pts.map(p => p.ma60), borderColor: '#10b981', borderWidth: 1.6, pointRadius: 0, fill: false });
+    }
+    if (!isWeekly && document.getElementById('chkMa120').checked) {
+      datasets.push({ label: '120일선', data: pts.map(p => p.ma120), borderColor: '#a855f7', borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, fill: false });
+    }
+
+    if (chartInstance) chartInstance.destroy();
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    chartInstance = new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 12 } } },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            borderColor: '#334155',
+            borderWidth: 1,
+            titleColor: '#f8fafc',
+            bodyColor: '#e2e8f0'
+          }
+        },
+        scales: {
+          x: { ticks: { color: '#8b9bb4', maxTicksLimit: 10 }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          y: { position: 'right', ticks: { color: '#8b9bb4' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+        }
+      }
+    });
+
+    // MA distance strip
+    const maItems = [
+      { lbl: '일봉 20일선', val: l.ma20 },
+      { lbl: '일봉 60일선', val: l.ma60 },
+      { lbl: '일봉 120일선', val: l.ma120 },
+      { lbl: '주봉 20주선', val: l.wMa20 },
+      { lbl: '주봉 60주선', val: l.wMa60 }
+    ];
+    document.getElementById('maStrip').innerHTML = maItems.map(m => {
+      if (m.val === null || m.val === undefined) return '';
+      const diffPct = ((l.value - m.val) / m.val) * 100;
+      return `<div class="ma-chip">${m.lbl}: <strong>${fmtNum(m.val, s.decimals)}</strong> (<span class="${chgClass(diffPct)}">${signStr(diffPct, 2)}%</span>)</div>`;
+    }).join('');
+  }
+
+  // 5. Render Summaries (7-day full detail selector)
+  function fmtMdInline(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong style="color:#fff">$1</strong>');
+  }
+
+  function renderSummaries() {
+    const tabsEl = document.getElementById('summaryTabs');
+    const viewEl = document.getElementById('summaryViewer');
+    const list = DATA.summaries || [];
+    if (!list.length) {
+      tabsEl.innerHTML = '';
+      viewEl.innerHTML = '<div class="flat">요약 파일이 없습니다.</div>';
+      return;
+    }
+    if (state.summaryIdx >= list.length) state.summaryIdx = 0;
+
+    tabsEl.innerHTML = list.map((sm, idx) =>
+      `<button class="btn ${idx === state.summaryIdx ? 'active' : ''}" data-sidx="${idx}">${sm.date.slice(5)} (${sm.kind || '요약'})</button>`
+    ).join('');
+    tabsEl.querySelectorAll('button').forEach(b => {
+      b.onclick = () => { state.summaryIdx = Number(b.dataset.sidx); renderSummaries(); };
+    });
+
+    const sm = list[state.summaryIdx];
+    const secHtml = (sm.sections || []).map(sec => {
+      const bullets = sec.body.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0).map(l => {
+        const clean = l.replace(/^-\s*/, '');
+        return `<li>${fmtMdInline(clean)}</li>`;
+      }).join('');
+      return `<div class="sv-sec-card"><h4>${fmtMdInline(sec.heading)}</h4><ul>${bullets}</ul></div>`;
+    }).join('');
+
+    const quotesHtml = (sm.quotes && sm.quotes.length) ? `
+      <details>
+        <summary style="cursor:pointer;font-size:13.5px;font-weight:700;color:var(--accent);padding:4px 0;">
+          💡 차트·투자 인사이트 어록 전체 보기 (${sm.quotes.length}건)
+        </summary>
+        <div class="sv-quotes-wrap">
+          <table class="sv-table">
+            <thead><tr><th>대상</th><th>상황</th><th>알상무 해석·워딩</th><th>일반화된 원칙</th><th>시점</th></tr></thead>
+            <tbody>
+              ${sm.quotes.map(q => `<tr>
+                <td style="white-space:nowrap;font-weight:700;color:#fff">${fmtMdInline(q.target)}</td>
+                <td>${fmtMdInline(q.situation)}</td>
+                <td>${fmtMdInline(q.quote)}</td>
+                <td>${fmtMdInline(q.principle)}</td>
+                <td style="white-space:nowrap;color:var(--muted)">${fmtMdInline(q.time)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </details>` : '';
+
+    viewEl.innerHTML = `
+      <div class="sv-head">
+        <div>
+          <span class="badge bull">${sm.date} · ${sm.kind || '요약'}</span>
+          <div class="sv-title">${fmtMdInline(sm.title)}</div>
+        </div>
+        ${sm.url ? `<a class="btn" href="${sm.url}" target="_blank" style="text-decoration:none">▶ 유튜브 영상 보기</a>` : ''}
+      </div>
+      ${sm.opinions ? `<div class="sv-opinions"><strong>📌 종목 매수·매도 의견 요약</strong>\n${fmtMdInline(sm.opinions)}</div>` : ''}
+      ${sm.oneLine ? `<div class="sv-oneline"><strong style="color:var(--accent)">핵심 결론:</strong> ${fmtMdInline(sm.oneLine)}</div>` : ''}
+      <div class="sv-sections">${secHtml}</div>
+      ${quotesHtml}
+    `;
+  }
+
+  // Controls binding
+  document.querySelectorAll('#tfGroup button').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#tfGroup button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      state.tf = b.dataset.tf;
+      renderMainChart();
+    };
+  });
+  document.querySelectorAll('#rangeGroup button').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#rangeGroup button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      state.range = Number(b.dataset.range);
+      renderMainChart();
+    };
+  });
+  ['chkMa5', 'chkMa20', 'chkMa60', 'chkMa120'].forEach(id => {
+    document.getElementById(id).onchange = renderMainChart;
+  });
+
+  document.getElementById('btnExportCsv').onclick = () => {
+    const rows = [['카테고리','지표명','기준일','종가','단위','등락률(%)','20일선','60일선','120일선','20주선','60주선','출처']];
+    DATA.series.forEach(s => {
+      if (!s.latest) return;
+      const l = s.latest;
+      rows.push([s.category, `"${s.name}"`, l.date, l.value, s.unit, l.changePct, l.ma20 ?? '', l.ma60 ?? '', l.ma120 ?? '', l.wMa20 ?? '', l.wMa60 ?? '', `"${s.source}"`]);
+    });
+    const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `alsangmoo_indicators_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+  };
+
+  document.querySelectorAll('#flowMktGroup button').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#flowMktGroup button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      state.flowMkt = b.dataset.mkt;
+      renderFlowTrend();
+    };
+  });
+  document.querySelectorAll('#flowRangeGroup button').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#flowRangeGroup button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      state.flowRange = Number(b.dataset.frange);
+      renderFlowTrend();
+    };
+  });
+  ['chkFlowInst', 'chkFlowPers'].forEach(id => {
+    document.getElementById(id).onchange = renderFlowTrend;
+  });
+
+  renderFlow();
+  renderFlowTrend();
+  renderCatTabs();
+  renderCards();
+  renderMainChart();
+  renderSummaries();
+})();
+</script>
+</body>
+</html>
