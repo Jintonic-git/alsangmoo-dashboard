@@ -225,6 +225,10 @@
         <div class="chart-meta" id="chartMeta">-</div>
       </div>
       <div class="chart-controls">
+        <div class="btn-group" id="styleGroup">
+          <button data-style="candle" class="active">캔들</button>
+          <button data-style="line">선</button>
+        </div>
         <div class="btn-group" id="tfGroup">
           <button data-tf="daily" class="active">일봉</button>
           <button data-tf="weekly">주봉</button>
@@ -278,6 +282,7 @@
     selectedId: DATA.series[0]?.id || 'kospi',
     category: '전체',
     tf: 'daily',
+    chartStyle: 'candle',
     range: 130,
     flowMkt: 'kospi',
     flowRange: 520,
@@ -599,15 +604,40 @@
       });
     }
 
+    const isCandle = state.chartStyle === 'candle';
+
+    // Price dataset: invisible line (only for y-axis range + tooltip) when candlestick plugin draws OHLC
+    if (isCandle) {
+      datasets.push({
+        label: s.name + ' (고가)',
+        data: [...pts.map(p => p.h ?? p.c), ...padNulls],
+        borderColor: 'transparent',
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        fill: false,
+        order: 99
+      });
+      datasets.push({
+        label: s.name + ' (저가)',
+        data: [...pts.map(p => p.l ?? p.c), ...padNulls],
+        borderColor: 'transparent',
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        fill: false,
+        order: 99
+      });
+    }
+
     datasets.push({
       label: s.name,
       data: [...pts.map(p => p.c), ...padNulls],
-      borderColor: '#38bdf8',
-      backgroundColor: 'rgba(56, 189, 248, 0.06)',
-      borderWidth: 2.2,
+      borderColor: isCandle ? 'transparent' : '#38bdf8',
+      backgroundColor: isCandle ? 'transparent' : 'rgba(56, 189, 248, 0.06)',
+      borderWidth: isCandle ? 0 : 2.2,
       pointRadius: 0,
-      pointHoverRadius: 4,
-      fill: !showCloud,
+      pointHoverRadius: isCandle ? 3 : 4,
+      pointHoverBackgroundColor: '#fff',
+      fill: !isCandle && !showCloud,
       tension: 0.1,
       order: 1
     });
@@ -630,23 +660,86 @@
       datasets.push({ label: '120일선', data: [...pts.map(p => p.ma120), ...padNulls], borderColor: '#a855f7', borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, fill: false, order: 3 });
     }
 
+    const candlestickPlugin = {
+      id: 'koreanCandlestick',
+      afterDatasetsDraw(chart) {
+        if (!isCandle) return;
+        const { ctx, scales: { x, y } } = chart;
+        if (!x || !y) return;
+        const totalSlots = labels.length || 1;
+        const plotW = chart.chartArea.right - chart.chartArea.left;
+        const slotW = plotW / totalSlots;
+        const bodyW = Math.max(2, Math.min(12, Math.floor(slotW * 0.68)));
+        ctx.save();
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const o = p.o ?? p.c, h = p.h ?? p.c, l = p.l ?? p.c, c = p.c;
+          if (c === null || c === undefined) continue;
+          const xPos = x.getPixelForValue(i);
+          const yO = y.getPixelForValue(o);
+          const yH = y.getPixelForValue(h);
+          const yL = y.getPixelForValue(l);
+          const yC = y.getPixelForValue(c);
+          const isUp = c > o;
+          const isDown = c < o;
+          const color = isUp ? '#ef4444' : (isDown ? '#3b82f6' : '#94a3b8');
+
+          // Wick (고가~저가)
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(xPos, yH);
+          ctx.lineTo(xPos, yL);
+          ctx.stroke();
+
+          // Body (시가~종가)
+          const top = Math.min(yO, yC);
+          const bh = Math.max(1.5, Math.abs(yC - yO));
+          ctx.fillStyle = color;
+          ctx.fillRect(xPos - bodyW / 2, top, bodyW, bh);
+        }
+        ctx.restore();
+      }
+    };
+
     if (chartInstance) chartInstance.destroy();
     const ctx = document.getElementById('mainChart').getContext('2d');
     chartInstance = new Chart(ctx, {
       type: 'line',
       data: { labels, datasets },
+      plugins: [candlestickPlugin],
       options: {
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 12 } } },
+          legend: {
+            labels: {
+              color: '#cbd5e1', boxWidth: 12, font: { size: 12 },
+              filter: (item) => !item.text.includes('(고가)') && !item.text.includes('(저가)')
+            }
+          },
           tooltip: {
             backgroundColor: '#0f172a',
             borderColor: '#334155',
             borderWidth: 1,
             titleColor: '#f8fafc',
-            bodyColor: '#e2e8f0'
+            bodyColor: '#e2e8f0',
+            filter: (item) => !item.dataset.label.includes('(고가)') && !item.dataset.label.includes('(저가)'),
+            callbacks: {
+              label: (ctxItem) => {
+                if (isCandle && ctxItem.dataset.label === s.name) {
+                  const p = pts[ctxItem.dataIndex];
+                  if (p) {
+                    return [
+                      `시가: ${fmtNum(p.o ?? p.c, s.decimals)}  고가: ${fmtNum(p.h ?? p.c, s.decimals)}`,
+                      `저가: ${fmtNum(p.l ?? p.c, s.decimals)}  종가: ${fmtNum(p.c, s.decimals)}`
+                    ];
+                  }
+                }
+                return `${ctxItem.dataset.label}: ${fmtNum(ctxItem.parsed.y, s.decimals)}`;
+              }
+            }
           }
         },
         scales: {
@@ -753,6 +846,14 @@
   }
 
   // Controls binding
+  document.querySelectorAll('#styleGroup button').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#styleGroup button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      state.chartStyle = b.dataset.style;
+      renderMainChart();
+    };
+  });
   document.querySelectorAll('#tfGroup button').forEach(b => {
     b.onclick = () => {
       document.querySelectorAll('#tfGroup button').forEach(x => x.classList.remove('active'));
