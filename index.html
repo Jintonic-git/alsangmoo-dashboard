@@ -838,8 +838,11 @@
         </div>
         ${sm.url ? `<a class="btn" href="${sm.url}" target="_blank" style="text-decoration:none">▶ 유튜브 영상 보기</a>` : ''}
       </div>
-      ${sm.opinions ? `<div class="sv-opinions"><strong>📌 종목 매수·매도 의견 요약</strong>\n${fmtMdInline(sm.opinions)}</div>` : ''}
-      ${sm.oneLine ? `<div class="sv-oneline"><strong style="color:var(--accent)">핵심 결론:</strong> ${fmtMdInline(sm.oneLine)}</div>` : ''}
+      ${sm.oneLine || sm.opinions ? `
+      <div class="sv-oneline">
+        ${sm.oneLine ? `<div><strong style="color:var(--accent)">📌 핵심 결론:</strong> ${fmtMdInline(sm.oneLine)}</div>` : ''}
+        ${sm.opinions ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);white-space:pre-line;font-size:13px;line-height:1.65;"><strong style="color:var(--amber)">🎯 당일 매수·매도 추천 지수/종목 (알상무 발언 근거)</strong>\n${fmtMdInline(sm.opinions)}</div>` : ''}
+      </div>` : ''}
       <div class="sv-sections">${secHtml}</div>
       ${quotesHtml}
     `;
