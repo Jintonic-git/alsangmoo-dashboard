@@ -240,6 +240,8 @@
           <label><input type="checkbox" id="chkMa20" checked /> <span class="dot" style="background:#f59e0b"></span>20선</label>
           <label><input type="checkbox" id="chkMa60" checked /> <span class="dot" style="background:#10b981"></span>60선</label>
           <label><input type="checkbox" id="chkMa120" checked /> <span class="dot" style="background:#a855f7"></span>120선</label>
+          <label><input type="checkbox" id="chkIchiCloud" checked /> <span class="dot" style="background:#22c55e"></span>구름대</label>
+          <label><input type="checkbox" id="chkIchiLines" /> <span class="dot" style="background:#06b6d4"></span>전환/기준</label>
         </div>
       </div>
     </div>
@@ -561,35 +563,71 @@
     document.getElementById('chkMa120').parentElement.style.display = isWeekly ? 'none' : 'inline-flex';
 
     const rawArr = isWeekly ? s.weekly : s.daily;
+    const futureArr = (isWeekly ? s.weeklyFuture : s.dailyFuture) || [];
+    const showCloud = document.getElementById('chkIchiCloud').checked;
+    const showIchiLines = document.getElementById('chkIchiLines').checked;
     const count = isWeekly ? Math.max(26, Math.round(state.range / 4)) : state.range;
     const pts = rawArr.slice(-count);
+    const padFuture = showCloud ? futureArr.slice(0, isWeekly ? 14 : 26) : [];
+    const padNulls = padFuture.map(() => null);
 
-    const labels = pts.map(p => p.d);
-    const datasets = [
-      {
-        label: s.name,
-        data: pts.map(p => p.c),
-        borderColor: '#38bdf8',
-        backgroundColor: 'rgba(56, 189, 248, 0.08)',
-        borderWidth: 2.2,
+    const labels = [...pts.map(p => p.d), ...padFuture.map(p => p.d)];
+    const datasets = [];
+
+    if (showCloud) {
+      datasets.push({
+        label: '선행스팬1 (구름)',
+        data: [...pts.map(p => p.sa ?? null), ...padFuture.map(p => p.sa ?? null)],
+        borderColor: 'rgba(34, 197, 94, 0.55)',
+        borderWidth: 1,
         pointRadius: 0,
-        pointHoverRadius: 4,
-        fill: true,
-        tension: 0.1
-      }
-    ];
+        fill: false,
+        order: 10
+      });
+      datasets.push({
+        label: '선행스팬2 (구름)',
+        data: [...pts.map(p => p.sb ?? null), ...padFuture.map(p => p.sb ?? null)],
+        borderColor: 'rgba(239, 68, 68, 0.55)',
+        borderWidth: 1,
+        pointRadius: 0,
+        fill: {
+          target: '-1',
+          above: 'rgba(239, 68, 68, 0.16)',
+          below: 'rgba(34, 197, 94, 0.16)'
+        },
+        order: 11
+      });
+    }
+
+    datasets.push({
+      label: s.name,
+      data: [...pts.map(p => p.c), ...padNulls],
+      borderColor: '#38bdf8',
+      backgroundColor: 'rgba(56, 189, 248, 0.06)',
+      borderWidth: 2.2,
+      pointRadius: 0,
+      pointHoverRadius: 4,
+      fill: !showCloud,
+      tension: 0.1,
+      order: 1
+    });
+
+    if (showIchiLines) {
+      datasets.push({ label: '전환선(9)', data: [...pts.map(p => p.tk ?? null), ...padNulls], borderColor: '#06b6d4', borderWidth: 1.2, borderDash: [2, 2], pointRadius: 0, fill: false, order: 4 });
+      datasets.push({ label: '기준선(26)', data: [...pts.map(p => p.kj ?? null), ...padNulls], borderColor: '#f97316', borderWidth: 1.3, borderDash: [5, 3], pointRadius: 0, fill: false, order: 5 });
+    }
 
     if (!isWeekly && document.getElementById('chkMa5').checked) {
-      datasets.push({ label: '5일선', data: pts.map(p => p.ma5), borderColor: '#f472b6', borderWidth: 1.3, pointRadius: 0, fill: false });
+      datasets.push({ label: '5일선', data: [...pts.map(p => p.ma5), ...padNulls], borderColor: '#f472b6', borderWidth: 1.3, pointRadius: 0, fill: false, order: 2 });
     }
     if (document.getElementById('chkMa20').checked) {
-      datasets.push({ label: isWeekly ? '20주선' : '20일선', data: pts.map(p => p.ma20), borderColor: '#f59e0b', borderWidth: 1.6, pointRadius: 0, fill: false });
+      datasets.push({ label: isWeekly ? '20주선' : '20일선', data: [...pts.map(p => p.ma20), ...padNulls], borderColor: '#f59e0b', borderWidth: 1.6, pointRadius: 0, fill: false, order: 2 });
     }
     if (document.getElementById('chkMa60').checked) {
-      datasets.push({ label: isWeekly ? '60주선' : '60일선', data: pts.map(p => p.ma60), borderColor: '#10b981', borderWidth: 1.6, pointRadius: 0, fill: false });
+      datasets.push({ label: isWeekly ? '60주선' : '60일선', data: [...pts.map(p => p.ma60), ...padNulls], borderColor: '#10b981', borderWidth: 1.6, pointRadius: 0, fill: false, order: 3 });
     }
     if (!isWeekly && document.getElementById('chkMa120').checked) {
-      datasets.push({ label: '120일선', data: pts.map(p => p.ma120), borderColor: '#a855f7', borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, fill: false });
+      datasets.push({ label: '120일선', data: [...pts.map(p => p.ma120), ...padNulls], borderColor: '#a855f7', borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, fill: false, order: 3 });
     }
 
     if (chartInstance) chartInstance.destroy();
@@ -618,7 +656,7 @@
       }
     });
 
-    // MA distance strip
+    // MA + Ichimoku cloud position strip
     const maItems = [
       { lbl: '일봉 20일선', val: l.ma20 },
       { lbl: '일봉 60일선', val: l.ma60 },
@@ -626,11 +664,22 @@
       { lbl: '주봉 20주선', val: l.wMa20 },
       { lbl: '주봉 60주선', val: l.wMa60 }
     ];
+    let cloudChip = '';
+    const lastPt = pts[pts.length - 1];
+    if (lastPt && lastPt.sa !== null && lastPt.sa !== undefined && lastPt.sb !== null && lastPt.sb !== undefined) {
+      const top = Math.max(lastPt.sa, lastPt.sb);
+      const bot = Math.min(lastPt.sa, lastPt.sb);
+      const cloudType = lastPt.sa >= lastPt.sb ? '양운' : '음운';
+      let posTxt = '구름대 내부', posCls = 'flat';
+      if (l.value > top) { posTxt = '구름대 위'; posCls = 'up'; }
+      else if (l.value < bot) { posTxt = '구름대 아래'; posCls = 'down'; }
+      cloudChip = `<div class="ma-chip">☁️ ${isWeekly ? '주봉' : '일봉'} 구름대(${cloudType}): <strong>${fmtNum(bot, s.decimals)} ~ ${fmtNum(top, s.decimals)}</strong> (<span class="${posCls}">${posTxt}</span>)</div>`;
+    }
     document.getElementById('maStrip').innerHTML = maItems.map(m => {
       if (m.val === null || m.val === undefined) return '';
       const diffPct = ((l.value - m.val) / m.val) * 100;
       return `<div class="ma-chip">${m.lbl}: <strong>${fmtNum(m.val, s.decimals)}</strong> (<span class="${chgClass(diffPct)}">${signStr(diffPct, 2)}%</span>)</div>`;
-    }).join('');
+    }).join('') + cloudChip;
   }
 
   // 5. Render Summaries (7-day full detail selector)
@@ -720,7 +769,7 @@
       renderMainChart();
     };
   });
-  ['chkMa5', 'chkMa20', 'chkMa60', 'chkMa120'].forEach(id => {
+  ['chkMa5', 'chkMa20', 'chkMa60', 'chkMa120', 'chkIchiCloud', 'chkIchiLines'].forEach(id => {
     document.getElementById(id).onchange = renderMainChart;
   });
 
