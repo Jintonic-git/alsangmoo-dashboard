@@ -564,7 +564,17 @@
       `<button class="btn ${idx === state.summaryIdx ? 'active' : ''}" data-sidx="${idx}">${x.date.slice(5)} (${x.kind || '요약'})</button>`
     ).join('');
 
+    const chMeta = [
+      { key: 'alsangmoo', label: '📺 알상무', sub: '지표추적자·RTS', count: (DATA.channelSummaries?.alsangmoo || DATA.summaries || []).length },
+      { key: 'habono',    label: '📺 하보노', sub: '마감시황',       count: (DATA.channelSummaries?.habono || []).length }
+    ];
+    const chBarHtml = `
+      <div class="channel-bar" id="channelBar">
+        ${chMeta.map(c => `<button class="ch-btn ${state.activeChannel === c.key ? 'active' : ''}" data-ch="${c.key}">${c.label} <span class="cnt">${c.sub} (${c.count})</span></button>`).join('')}
+      </div>`;
+
     document.getElementById('heroPanel').innerHTML = `
+      ${chBarHtml}
       <div class="hero-top">
         <div class="hero-tabs" id="heroTabs">${tabsHtml}</div>
         ${sm.url ? `<a class="btn" href="${sm.url}" target="_blank" style="text-decoration:none">▶ 유튜브 원문 보기</a>` : ''}
