@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[테스트 미리보기] 알상무 지표추적자 대시보드 (쉬운 가독성 버전)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="./dashboard_data.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182133;
+      --border: #243047;
+      --text: #eef3fb;
+      --muted: #93a4bd;
+      --up: #ef4444;
+      --down: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Malgun Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 18px 18px 64px; }
+
+    .preview-banner {
+      background: linear-gradient(90deg, rgba(56,189,248,0.16), rgba(168,85,247,0.16));
+      border: 1px solid rgba(56,189,248,0.4);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      color: #dbeafe;
+      margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+    }
+    header h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.4px; }
+    header .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .pill-info {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 12px; font-size: 12px; color: var(--muted);
+    }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 11px; font-size: 12px; cursor: pointer; font-weight: 600;
+    }
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn.active { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+
+    /* 1. HERO: Easy Core Conclusion at the VERY TOP */
+    .hero-panel {
+      background: linear-gradient(180deg, #141d2f 0%, #111827 100%);
+      border: 1px solid #2c3c59;
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+    }
+    .hero-top {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .hero-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .hero-headline { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+    .weather-badge {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 10px 14px;
+      min-width: 126px;
+      text-align: center;
+    }
+    .weather-badge .icon { font-size: 24px; line-height: 1.1; }
+    .weather-badge .label { font-size: 12px; font-weight: 700; color: var(--accent); margin-top: 4px; }
+    .hero-summary-box { flex: 1; min-width: 260px; }
+    .hero-title { font-size: 14px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .hero-easy-text { font-size: 15.5px; font-weight: 600; color: #fff; line-height: 1.65; margin: 0; }
+    .hero-easy-bullets {
+      margin: 8px 0 0; padding-left: 18px; color: #cbd5e1; font-size: 13.5px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+
+    /* 3-column Action Cards with aligned hanging-indent rows */
+    .action-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px; margin-top: 14px;
+    }
+    .action-card {
+      border-radius: 12px; padding: 14px 16px; border: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+    .action-card.buy { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.08); }
+    .action-card.watch { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.08); }
+    .action-card.avoid { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.08); }
+    .action-card h3 { margin: 0 0 10px; font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .action-card.buy h3 { color: #34d399; }
+    .action-card.watch h3 { color: #fbbf24; }
+    .action-card.avoid h3 { color: #f87171; }
+    .op-list { display: flex; flex-direction: column; gap: 8px; }
+    .op-row {
+      display: grid;
+      grid-template-columns: 10px max-content 1fr;
+      column-gap: 7px;
+      align-items: start;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+    .op-bullet { color: var(--muted); font-weight: 700; }
+    .op-subj { font-weight: 800; color: #fff; white-space: nowrap; }
+    .op-desc { color: #dbe7f5; word-break: keep-all; }
+    .disclaimer { font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+
+    details.detail-box { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+    details.detail-box summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--accent); user-select: none; }
+    .sv-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 12px; margin-top: 12px; }
+    .sv-sec-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; }
+    .sv-sec-card h4 { margin: 0 0 8px; font-size: 13.5px; color: var(--accent); }
+    .sv-sec-card ul { margin: 0; padding-left: 18px; font-size: 13px; color: #d6e0f0; display: flex; flex-direction: column; gap: 5px; }
+
+    /* 2. Market Thermometer */
+    .section-title { font-size: 16px; font-weight: 800; margin: 20px 0 11px; display: flex; align-items: center; gap: 8px; }
+    .thermo-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 11px; margin-bottom: 20px;
+    }
+    .thermo-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px 15px; display: flex; flex-direction: column; gap: 5px;
+      cursor: pointer; transition: border-color 0.15s;
+    }
+    .thermo-card:hover { border-color: var(--accent); }
+    .thermo-name { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+    .thermo-val { font-size: 20px; font-weight: 800; display: flex; align-items: baseline; gap: 8px; }
+    .thermo-plain { font-size: 12px; color: #dbeafe; background: var(--panel-2); border-radius: 8px; padding: 6px 8px; line-height: 1.45; }
+
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .flat { color: var(--muted); }
+
+    /* 3. SINGLE CHART + RIGHT-SIDE CONTEXTUAL INSIGHT PANEL */
+    .chart-insight-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+      gap: 14px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 980px) {
+      .chart-insight-layout { grid-template-columns: 1fr; }
+    }
+    .chart-panel, .insight-panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 18px; display: flex; flex-direction: column;
+    }
+    .chart-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+    .chart-top h2 { margin: 0; font-size: 16.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chart-meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .chart-controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .btn-group { display: inline-flex; background: var(--bg); padding: 3px; border-radius: 9px; border: 1px solid var(--border); gap: 2px; }
+    .btn-group button { border: none; background: transparent; color: var(--muted); padding: 4px 9px; font-size: 11.5px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .btn-group button.active { background: var(--panel-2); color: #fff; }
+    .ma-toggles { display: flex; gap: 9px; align-items: center; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
+    .ma-toggles label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .chart-canvas-wrap { position: relative; height: 310px; width: 100%; }
+    .ma-strip { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; }
+    .ma-chip { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 4px 9px; color: var(--muted); }
+    .ma-chip strong { color: var(--text); }
+
+    /* Right-side Insight Panel */
+    .insight-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .insight-head h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--accent); }
+    .insight-list {
+      display: flex; flex-direction: column; gap: 10px;
+      max-height: 390px; overflow-y: auto; padding-right: 4px;
+    }
+    .insight-item {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 13px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .insight-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11.5px; }
+    .insight-target { font-weight: 800; color: #fff; }
+    .insight-date { color: var(--accent); font-weight: 700; }
+    .insight-quote { font-size: 12.5px; color: #cbd5e1; font-style: italic; line-height: 1.5; }
+    .insight-principle {
+      font-size: 12.5px; color: #fef3c7; background: rgba(245, 158, 11, 0.1);
+      border-left: 3px solid var(--amber); padding: 6px 8px; border-radius: 0 6px 6px 0;
+      font-weight: 600; line-height: 1.5;
+    }
+
+    /* Compact indicator selector cards */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 9px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; cursor: pointer; transition: border-color 0.15s;
+    }
+    .card:hover, .card.selected { border-color: var(--accent); background: #151f33; }
+    .card-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; gap: 6px; }
+    .card-val-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; }
+    .card-val { font-size: 16.5px; font-weight: 800; }
+    .badge { font-size: 10px; padding: 2px 6px; border-radius: 5px; font-weight: 600; background: var(--panel-2); color: var(--muted); white-space: nowrap; }
+    .badge.flow { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="preview-banner">
+    <span>🧪 <strong>가독성 개선 테스트 v2</strong> — 핵심 결론 최상단 · 단일 차트(기본: 외국인 수급) · 카드 클릭 시 우측에 해당 대상 인사이트 표시</span>
+    <span style="color:#93c5fd">마음에 드시면 정식 배포해 드립니다!</span>
+  </div>
+
+  <header>
+    <div>
+      <h1>📊 알상무 아침 브리핑 &amp; 지표 대시보드</h1>
+      <div class="sub">바쁜 아침 10초 만에 오늘 시장 분위기와 핵심 종목을 확인하세요</div>
+    </div>
+    <span class="pill-info" id="updatedAt">업데이트: -</span>
+  </header>
+
+  <!-- 1. HERO: Easy Core Conclusion FIRST -->
+  <section class="hero-panel" id="heroPanel"></section>
+
+  <!-- 2. Market Thermometer: Top 5 key numbers in plain Korean -->
+  <h3 class="section-title">🚦 오늘 시장 온도계 (핵심 5개만 쉽게 보기 · 클릭하면 아래 차트 전환)</h3>
+  <section class="thermo-grid" id="thermoGrid"></section>
+
+  <!-- 3. SINGLE CHART (Left) + CONTEXTUAL CHART INSIGHTS (Right) -->
+  <h3 class="section-title">📈 차트 &amp; 알상무 인사이트 (기본: 외국인 수급 · 아래 지표 클릭 시 해당 차트+인사이트 전환)</h3>
+  <section class="chart-insight-layout">
+    <div class="chart-panel" id="singleChartPanel">
+      <div class="chart-top">
+        <div>
+          <h2 id="chartTitle">🌍 외국인 매수·매도 추세 (코스피)</h2>
+          <div class="chart-meta" id="chartMeta">-</div>
+        </div>
+        <div class="chart-controls" id="chartControls"></div>
+      </div>
+      <div class="chart-canvas-wrap"><canvas id="unifiedChart"></canvas></div>
+      <div class="ma-strip" id="chartStrip"></div>
+    </div>
+
+    <aside class="insight-panel">
+      <div class="insight-head">
+        <h3 id="insightTitle">💡 관련 차트·투자 인사이트</h3>
+        <button class="btn" id="btnToggleAllInsights" style="font-size:11px;padding:4px 8px;">전체 보기</button>
+      </div>
+      <div class="insight-list" id="insightList"></div>
+    </aside>
+  </section>
+
+  <!-- 4. Indicator Cards Selector (click to switch the single chart + right insight panel) -->
+  <details class="detail-box" open style="border-top:none;padding-top:0;">
+    <summary style="margin-bottom:10px;">📋 지표 선택 카드 (클릭하면 위 차트와 우측 인사이트가 해당 대상으로 바뀝니다)</summary>
+    <section class="cards-grid" id="cardsGrid"></section>
+  </details>
+</div>
+
+<script>
+(function () {
+  const DATA = window.INDICATOR_DATA;
+  if (!DATA) return;
+  document.getElementById('updatedAt').textContent = '업데이트: ' + DATA.updatedAt;
+
+  const EASY_OVERRIDES = {
+    '2026-12-25': {
+      weather: { icon: '🌤️', label: '신중 · 저가 분할' },
+      headline: '2026년 미국 증시는 빅테크가 쉬고 방어주·에너지가 버틴 한 해였습니다. 2027년은 “미국 금리 방향과 달러”가 가장 중요하며, 많이 떨어진 우량 자산(엔비디아·금)을 조금씩 모아갈 만합니다.',
+      bullets: [
+        '올해 빅테크(M7)는 AI 비용 부담으로 주춤했고, 에너지·헬스케어 등 방어주가 선방했습니다.',
+        '내년 핵심 변수는 연준이 금리 인상을 멈추는지(피벗) 여부입니다. 불안할 땐 달러가 가장 안전합니다.',
+        '고점에 한 번에 올인하지 말고, 항상 대응할 현금을 남긴 채 소액으로 나누어 접근하세요.'
+      ]
+    },
+    '2026-12-24': {
+      weather: { icon: '🌤️', label: '바닥 다지기 · 분할 매수' },
+      headline: '연말이라 거래가 한산하지만 코스피가 5,000선을 잘 버티고 있습니다. 아직 완전히 안심할 단계는 아니지만, 6개월 넘게 빠진 뒤 반등할 가능성을 보고 조금씩 나눠 사는 전략이 좋습니다.',
+      bullets: [
+        '코스피 5,000선이 시장의 든든한 심리적 바닥 역할을 하고 있습니다.',
+        '외국인은 아직 팔고 있지만, 내년 초 정부·연기금 자금이 들어올 여력이 생기고 있습니다.',
+        '한쪽 방향(하락)만 고집하지 말고, 시장이 돌아설 때 유연하게 대응할 현금을 챙겨두세요.'
+      ]
+    },
+    '2026-12-23': {
+      weather: { icon: '☀️', label: '한국 증시 상대적 강세' },
+      headline: '정부의 대형 기금(미래대응기금 등 약 250조)이 들어오기 시작해 한국 증시 하단이 탄탄해졌습니다. 미국·일본보다 한국(삼성전자·코스피)이 유리하며, 장중 급등 추격은 피하고 눌릴 때 나눠 사세요.',
+      bullets: [
+        '대형 기금이 국고채와 국내 대형주·지수 ETF를 사면서 바닥을 받쳐주고 있습니다.',
+        '아침에 급등할 때 따라 사면 물리기 쉬우니, 오후 장 마감 무렵 분할 매수가 안전합니다.',
+        '한국 하락 베팅(곱버스)은 위험하며, 반대로 일본 니케이는 저항에 막혀 약세 주의 구간입니다.'
+      ]
+    },
+    '2026-12-22': {
+      weather: { icon: '🌧️', label: '연말 약세 · 조바심 금지' },
+      headline: '외국인이 계속 팔고 거래량도 줄어 연말 약세가 이어지고 있습니다. 급등 테마주에 조바심 내지 말고, 현금을 넉넉히 두고 코스피·코스닥 지수를 매일 조금씩(1%씩) 모아 내년을 준비하세요.',
+      bullets: [
+        '코스피가 연말까지 5,000선 위에서 마감하는 것이 가장 좋은 시나리오입니다.',
+        '개별 테마주(보안·로봇 등) 단타보다는 코스닥 150 같은 지수 투자가 훨씬 안전합니다.',
+        '환율(원/달러 1,340원 돌파)은 당분간 위쪽(강달러) 흐름이 우세합니다.'
+      ]
+    }
+  };
+
+  // Keyword matching map for contextual insights per selected indicator
+  const INSIGHT_KEYWORDS = {
+    flow:    ['수급', '외국인', '기관', '기금', '유동성', '한국 시장', '코스피'],
+    kospi:   ['코스피', '국내 지수', '한국 시장', '전환점', '하락장', '추세'],
+    kosdaq:  ['코스닥'],
+    nasdaq:  ['나스닥', '미국 3대', '미국 증시'],
+    sox:     ['반도체', 'SOX', '엔비디아'],
+    nikkei:  ['니케이', '일본'],
+    usdkrw:  ['원/달러', '원달러', '환율', '달러'],
+    usdjpy:  ['달러/엔', '엔화', '일본'],
+    usdidr:  ['루피아', '달러', '환율'],
+    us10y:   ['금리', '연준', '국채', '베타'],
+    kr3y:    ['한국 3년', '국고채', '채권', '금리'],
+    jp30y:   ['일본', '금리', '국채'],
+    wti:     ['원유', 'WTI'],
+    gold:    ['금', '골드', '원자재', '귀금속'],
+    btc:     ['비트코인', 'BTC'],
+    vix:     ['VIX', '변동성'],
+    samsung: ['삼성전자', '반도체'],
+    hynix:   ['하이닉스', '반도체'],
+    nvda:    ['엔비디아', '반도체', '빅테크', 'AI']
+  };
+
+  const state = {
+    summaryIdx: 0,
+    activeChart: 'flow', // 'flow' (default!) or indicator id ('kospi', 'nvda', ...)
+    flowMkt: 'kospi',
+    flowRange: 520,
+    tf: 'daily',
+    chartStyle: 'candle',
+    range: 130,
+    showMa20: true,
+    showMa60: true,
+    showCloud: true,
+    showAllInsights: false
+  };
+
+  let chartInstance = null;
+
+  function fmtNum(v, dec) {
+    if (v === null || v === undefined || Number.isNaN(v)) return '-';
+    return Number(v).toLocaleString('ko-KR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+  function chgClass(v) { return v > 0 ? 'up' : (v < 0 ? 'down' : 'flat'); }
+  function signStr(v, dec) { return (v > 0 ? '+' : '') + fmtNum(v, dec); }
+  function fmtEok(v) {
+    const abs = Math.abs(v), sign = v > 0 ? '+' : (v < 0 ? '-' : '');
+    return abs >= 10000 ? sign + (abs / 10000).toFixed(2) + '조' : sign + Math.round(abs).toLocaleString('ko-KR') + '억';
+  }
+  function fmtInline(str) {
+    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong style="color:#fff">$1</strong>');
+  }
+
+  // Split by '·' ONLY outside parentheses so "(낙폭 과대·내년 5,000달러)" never breaks into two bullets!
+  function splitOutsideParens(str) {
+    const parts = [];
+    let cur = '', depth = 0;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === '(') depth++;
+      else if (ch === ')' && depth > 0) depth--;
+      if (ch === '·' && depth === 0) {
+        if (cur.trim()) parts.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur.trim()) parts.push(cur.trim());
+    return parts;
+  }
+
+  // Parse "subject (explanation)" into { subject, desc } for clean hanging-indent alignment
+  function splitSubjectDesc(item) {
+    const clean = item.replace(/\*\*/g, '').trim();
+    const m = clean.match(/^([^(—\-]+?)\s*\((.+)\)\s*$/);
+    if (m) return { subject: m[1].trim(), desc: m[2].trim() };
+    const m2 = clean.match(/^([^—]+?)—\s*(.+)$/);
+    if (m2) return { subject: m2[1].trim(), desc: m2[2].trim() };
+    return { subject: clean, desc: '' };
+  }
+
+  function parseOpinionBuckets(opText) {
+    const res = { buy: [], watch: [], avoid: [] };
+    if (!opText) return res;
+    opText.split(/\r?\n/).forEach(line => {
+      const clean = line.replace(/^-\s*/, '').trim();
+      let bucket = null;
+      if (clean.includes('🟢')) bucket = res.buy;
+      else if (clean.includes('🟡')) bucket = res.watch;
+      else if (clean.includes('🔴')) bucket = res.avoid;
+      if (!bucket) return;
+      const body = clean.replace(/^.*?:\s*/, '');
+      splitOutsideParens(body).forEach(part => {
+        bucket.push(splitSubjectDesc(part));
+      });
+    });
+    return res;
+  }
+
+  function renderOpList(items, emptyMsg) {
+    if (!items.length) return `<div class="op-row"><span class="op-bullet">•</span><span class="op-desc" style="grid-column:2/4;color:var(--muted)">${emptyMsg}</span></div>`;
+    return items.map(it => `
+      <div class="op-row">
+        <span class="op-bullet">•</span>
+        <span class="op-subj">${fmtInline(it.subject)}</span>
+        <span class="op-desc">${fmtInline(it.desc)}</span>
+      </div>`).join('');
+  }
+
+  function renderHero() {
+    const list = DATA.summaries || [];
+    if (!list.length) return;
+    const sm = list[state.summaryIdx] || list[0];
+    const easy = EASY_OVERRIDES[sm.date] || {
+      weather: { icon: '🌤️', label: '시장 점검' },
+      headline: sm.oneLine,
+      bullets: []
+    };
+    const ops = parseOpinionBuckets(sm.opinions);
+
+    const tabsHtml = list.map((x, idx) =>
+      `<button class="btn ${idx === state.summaryIdx ? 'active' : ''}" data-sidx="${idx}">${x.date.slice(5)} (${x.kind || '요약'})</button>`
+    ).join('');
+
+    const secHtml = (sm.sections || []).map(sec => {
+      const bullets = sec.body.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+        .map(l => `<li>${fmtInline(l.replace(/^-\s*/, ''))}</li>`).join('');
+      return `<div class="sv-sec-card"><h4>${fmtInline(sec.heading)}</h4><ul>${bullets}</ul></div>`;
+    }).join('');
+
+    document.getElementById('heroPanel').innerHTML = `
+      <div class="hero-top">
+        <div class="hero-tabs" id="heroTabs">${tabsHtml}</div>
+        ${sm.url ? `<a class="btn" href="${sm.url}" target="_blank" style="text-decoration:none">▶ 유튜브 원문 보기</a>` : ''}
+      </div>
+
+      <div class="hero-headline">
+        <div class="weather-badge">
+          <div class="icon">${easy.weather.icon}</div>
+          <div class="label">${easy.weather.label}</div>
+        </div>
+        <div class="hero-summary-box">
+          <div class="hero-title">📌 ${sm.date} 핵심 결론 — ${fmtInline(sm.title)}</div>
+          <p class="hero-easy-text">${fmtInline(easy.headline)}</p>
+          ${easy.bullets.length ? `<ul class="hero-easy-bullets">${easy.bullets.map(b => `<li>${fmtInline(b)}</li>`).join('')}</ul>` : ''}
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <div class="action-card buy">
+          <h3>🟢 매수 / 분할 매수 의견</h3>
+          <div class="op-list">${renderOpList(ops.buy, '특별한 매수 언급 없음')}</div>
+        </div>
+        <div class="action-card watch">
+          <h3>🟡 지켜보기 (관망 · 조건부)</h3>
+          <div class="op-list">${renderOpList(ops.watch, '해당 없음')}</div>
+        </div>
+        <div class="action-card avoid">
+          <h3>🔴 매도 / 피하기 의견</h3>
+          <div class="op-list">${renderOpList(ops.avoid, '특별한 매도 언급 없음')}</div>
+        </div>
+      </div>
+      <div class="disclaimer">※ 알상무 유튜브 발언을 알기 쉽게 정리한 참고 요약이며, 투자 판단의 최종 책임은 본인에게 있습니다.</div>
+
+      <details class="detail-box">
+        <summary>📖 전체 상세 요약 펼쳐보기 (시황 · 차트 · 종목 · 전략 원문)</summary>
+        <div class="sv-sections">${secHtml}</div>
+      </details>
+    `;
+
+    document.querySelectorAll('#heroTabs button').forEach(b => {
+      b.onclick = () => { state.summaryIdx = Number(b.dataset.sidx); renderHero(); };
+    });
+  }
+
+  function renderThermo() {
+    const byId = Object.fromEntries(DATA.series.map(s => [s.id, s]));
+    const hist = DATA.krFlowHistory || [];
+    const f20 = hist.slice(-20).reduce((a, x) => a + (x.kospi ? x.kospi.foreign : 0), 0);
+
+    const items = [
+      {
+        target: 'flow', name: '외국인 최근 20일 누적 (코스피)',
+        val: fmtEok(f20), chg: f20 >= 0 ? 1 : -1, hidePct: true,
+        plain: f20 < 0 ? '외국인이 한 달째 파는 중 (복귀 신호 대기)' : '외국인 자금이 다시 들어오는 중 👍'
+      },
+      {
+        target: 'kospi', name: '한국 증시 (코스피)',
+        val: fmtNum(byId.kospi?.latest?.value, 2), chg: byId.kospi?.latest?.changePct,
+        plain: byId.kospi?.latest?.aboveMa20 ? '단기 흐름(20일선) 위에서 버티는 중 👍' : '단기 흐름(20일선) 아래라 신중 필요 ⚠️'
+      },
+      {
+        target: 'usdkrw', name: '원/달러 환율',
+        val: fmtNum(byId.usdkrw?.latest?.value, 1) + '원', chg: byId.usdkrw?.latest?.changePct,
+        plain: (byId.usdkrw?.latest?.value || 0) >= 1340 ? '환율이 높아 외국인 자금 유입에 부담 ⚠️' : '1,340원 아래로 비교적 진정 구간'
+      },
+      {
+        target: 'us10y', name: '미국 10년 금리',
+        val: fmtNum(byId.us10y?.latest?.value, 2) + '%', chg: byId.us10y?.latest?.changePct,
+        plain: (byId.us10y?.latest?.value || 0) >= 5.0 ? '5% 돌파! 주식 시장에 부담을 주는 고금리 ⚠️' : '5% 아래에서 안정 탐색 중'
+      },
+      {
+        target: 'vix', name: '시장 공포지수 (VIX)',
+        val: fmtNum(byId.vix?.latest?.value, 2), chg: byId.vix?.latest?.changePct,
+        plain: (byId.vix?.latest?.value || 20) <= 16 ? '시장이 너무 조용한 구간 (갑작스런 출렁임 주의)' : '변동성이 다소 높은 구간'
+      }
+    ];
+
+    document.getElementById('thermoGrid').innerHTML = items.map(it => `
+      <div class="thermo-card" data-target="${it.target}">
+        <div class="thermo-name">${it.name}</div>
+        <div class="thermo-val">
+          <span>${it.val}</span>
+          ${!it.hidePct && it.chg !== undefined ? `<span class="${chgClass(it.chg)}" style="font-size:13px">${signStr(it.chg, 2)}%</span>` : ''}
+        </div>
+        <div class="thermo-plain">${it.plain}</div>
+      </div>`).join('');
+
+    document.querySelectorAll('.thermo-card').forEach(c => {
+      c.onclick = () => {
+        state.activeChart = c.dataset.target;
+        state.showAllInsights = false;
+        renderCards();
+        renderUnifiedChart();
+        renderContextualInsights();
+        document.getElementById('singleChartPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+    });
+  }
+
+  function renderUnifiedChart() {
+    if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+    const ctrlEl = document.getElementById('chartControls');
+    const stripEl = document.getElementById('chartStrip');
+
+    if (state.activeChart === 'flow') {
+      const hist = DATA.krFlowHistory || [];
+      const mkt = state.flowMkt;
+      document.getElementById('chartTitle').textContent = `🌍 외국인 매수·매도 추세 (${mkt === 'kospi' ? '코스피' : '코스닥'})`;
+      document.getElementById('chartMeta').textContent = '빨간 막대 = 외국인 매수 / 파란 막대 = 외국인 매도 / 노란 선 = 기간 누적 흐름';
+
+      ctrlEl.innerHTML = `
+        <div class="btn-group" id="flowMktGroup">
+          <button data-mkt="kospi" class="${mkt==='kospi'?'active':''}">코스피</button>
+          <button data-mkt="kosdaq" class="${mkt==='kosdaq'?'active':''}">코스닥</button>
+        </div>
+        <div class="btn-group" id="flowRangeGroup">
+          <button data-frange="20" class="${state.flowRange===20?'active':''}">1개월</button>
+          <button data-frange="60" class="${state.flowRange===60?'active':''}">3개월</button>
+          <button data-frange="250" class="${state.flowRange===250?'active':''}">1년</button>
+          <button data-frange="520" class="${state.flowRange===520?'active':''}">2년</button>
+        </div>`;
+
+      ctrlEl.querySelectorAll('#flowMktGroup button').forEach(b => b.onclick = () => { state.flowMkt = b.dataset.mkt; renderUnifiedChart(); });
+      ctrlEl.querySelectorAll('#flowRangeGroup button').forEach(b => b.onclick = () => { state.flowRange = Number(b.dataset.frange); renderUnifiedChart(); });
+
+      const slice = hist.slice(-state.flowRange);
+      const labels = slice.map(x => state.flowRange > 130 ? x.date.slice(2) : x.date.slice(5));
+      const foreignDaily = slice.map(x => (x[mkt] ? x[mkt].foreign : 0));
+      let running = 0;
+      const foreignCum = foreignDaily.map(v => { running += v; return Math.round(running); });
+
+      chartInstance = new Chart(document.getElementById('unifiedChart').getContext('2d'), {
+        data: {
+          labels,
+          datasets: [
+            { type: 'bar', label: '외국인 일별(억)', data: foreignDaily, backgroundColor: foreignDaily.map(v => v >= 0 ? 'rgba(239,68,68,0.72)' : 'rgba(59,130,246,0.72)'), yAxisID: 'y', order: 2 },
+            { type: 'line', label: '외국인 누적(억)', data: foreignCum, borderColor: '#f59e0b', borderWidth: 2.3, pointRadius: 0, tension: 0.15, yAxisID: 'y1', order: 1 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: '#cbd5e1', boxWidth: 12 } } },
+          scales: {
+            x: { ticks: { color: '#8b9bb4', maxTicksLimit: 10 }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: { position: 'left', ticks: { color: '#8b9bb4' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y1: { position: 'right', ticks: { color: '#fbbf24' }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+
+      const sumLast = n => hist.slice(-n).reduce((a, x) => a + (x[mkt] ? x[mkt].foreign : 0), 0);
+      stripEl.innerHTML = `
+        <div class="ma-chip">5일 누적: <strong class="${chgClass(sumLast(5))}">${fmtEok(sumLast(5))}</strong></div>
+        <div class="ma-chip">20일 누적: <strong class="${chgClass(sumLast(20))}">${fmtEok(sumLast(20))}</strong></div>
+        <div class="ma-chip">1년 누적: <strong class="${chgClass(sumLast(250))}">${fmtEok(sumLast(250))}</strong></div>
+        <div class="ma-chip">2년 누적: <strong class="${chgClass(sumLast(hist.length))}">${fmtEok(sumLast(hist.length))}</strong></div>`;
+      return;
+    }
+
+    // Indicator Candlestick / Line Chart
+    const s = DATA.series.find(x => x.id === state.activeChart) || DATA.series[0];
+    if (!s || !s.latest) return;
+    const l = s.latest;
+    const isWeekly = state.tf === 'weekly';
+    const isCandle = state.chartStyle === 'candle';
+
+    document.getElementById('chartTitle').innerHTML =
+      `${s.name} — ${fmtNum(l.value, s.decimals)} ${s.unit} <span class="${chgClass(l.changePct)}" style="font-size:14px">(${signStr(l.changePct, 2)}%)</span>`;
+    document.getElementById('chartMeta').textContent = `기준일: ${l.date} · ${s.note || ''}`;
+
+    ctrlEl.innerHTML = `
+      <button class="btn" id="btnBackFlow" style="border-color:rgba(245,158,11,0.5);color:#fbbf24;">← 외국인 수급</button>
+      <div class="btn-group" id="styleGroup">
+        <button data-style="candle" class="${isCandle?'active':''}">캔들</button>
+        <button data-style="line" class="${!isCandle?'active':''}">선</button>
+      </div>
+      <div class="btn-group" id="tfGroup">
+        <button data-tf="daily" class="${!isWeekly?'active':''}">일봉</button>
+        <button data-tf="weekly" class="${isWeekly?'active':''}">주봉</button>
+      </div>
+      <div class="btn-group" id="rangeGroup">
+        <button data-range="22" class="${state.range===22?'active':''}">1M</button>
+        <button data-range="65" class="${state.range===65?'active':''}">3M</button>
+        <button data-range="130" class="${state.range===130?'active':''}">6M</button>
+        <button data-range="260" class="${state.range===260?'active':''}">1Y</button>
+      </div>
+      <div class="ma-toggles">
+        <label><input type="checkbox" id="chkMa20" ${state.showMa20?'checked':''} /> <span class="dot" style="background:#f59e0b"></span>20선</label>
+        <label><input type="checkbox" id="chkMa60" ${state.showMa60?'checked':''} /> <span class="dot" style="background:#10b981"></span>60선</label>
+        <label><input type="checkbox" id="chkIchiCloud" ${state.showCloud?'checked':''} /> <span class="dot" style="background:#22c55e"></span>구름대</label>
+      </div>`;
+
+    document.getElementById('btnBackFlow').onclick = () => { state.activeChart = 'flow'; state.showAllInsights = false; renderCards(); renderUnifiedChart(); renderContextualInsights(); };
+    ctrlEl.querySelectorAll('#styleGroup button').forEach(b => b.onclick = () => { state.chartStyle = b.dataset.style; renderUnifiedChart(); });
+    ctrlEl.querySelectorAll('#tfGroup button').forEach(b => b.onclick = () => { state.tf = b.dataset.tf; renderUnifiedChart(); });
+    ctrlEl.querySelectorAll('#rangeGroup button').forEach(b => b.onclick = () => { state.range = Number(b.dataset.range); renderUnifiedChart(); });
+    document.getElementById('chkMa20').onchange = e => { state.showMa20 = e.target.checked; renderUnifiedChart(); };
+    document.getElementById('chkMa60').onchange = e => { state.showMa60 = e.target.checked; renderUnifiedChart(); };
+    document.getElementById('chkIchiCloud').onchange = e => { state.showCloud = e.target.checked; renderUnifiedChart(); };
+
+    const rawArr = isWeekly ? s.weekly : s.daily;
+    const futureArr = (isWeekly ? s.weeklyFuture : s.dailyFuture) || [];
+    const count = isWeekly ? Math.max(26, Math.round(state.range / 4)) : state.range;
+    const pts = rawArr.slice(-count);
+    const padFuture = state.showCloud ? futureArr.slice(0, isWeekly ? 14 : 26) : [];
+    const padNulls = padFuture.map(() => null);
+    const labels = [...pts.map(p => p.d), ...padFuture.map(p => p.d)];
+    const datasets = [];
+
+    if (state.showCloud) {
+      datasets.push({ label: '선행스팬1', data: [...pts.map(p => p.sa ?? null), ...padFuture.map(p => p.sa ?? null)], borderColor: 'rgba(34,197,94,0.5)', borderWidth: 1, pointRadius: 0, fill: false, order: 10 });
+      datasets.push({ label: '선행스팬2', data: [...pts.map(p => p.sb ?? null), ...padFuture.map(p => p.sb ?? null)], borderColor: 'rgba(239,68,68,0.5)', borderWidth: 1, pointRadius: 0, fill: { target: '-1', above: 'rgba(239,68,68,0.16)', below: 'rgba(34,197,94,0.16)' }, order: 11 });
+    }
+    if (isCandle) {
+      datasets.push({ label: '(고가)', data: [...pts.map(p => p.h ?? p.c), ...padNulls], borderColor: 'transparent', pointRadius: 0, fill: false, order: 99 });
+      datasets.push({ label: '(저가)', data: [...pts.map(p => p.l ?? p.c), ...padNulls], borderColor: 'transparent', pointRadius: 0, fill: false, order: 99 });
+    }
+    datasets.push({ label: s.name, data: [...pts.map(p => p.c), ...padNulls], borderColor: isCandle ? 'transparent' : '#38bdf8', borderWidth: isCandle ? 0 : 2.2, pointRadius: 0, fill: false, order: 1 });
+    if (state.showMa20) datasets.push({ label: isWeekly ? '20주선' : '20일선', data: [...pts.map(p => p.ma20), ...padNulls], borderColor: '#f59e0b', borderWidth: 1.5, pointRadius: 0, fill: false, order: 2 });
+    if (state.showMa60) datasets.push({ label: isWeekly ? '60주선' : '60일선', data: [...pts.map(p => p.ma60), ...padNulls], borderColor: '#10b981', borderWidth: 1.5, pointRadius: 0, fill: false, order: 3 });
+
+    const candlePlugin = {
+      id: 'candle',
+      afterDatasetsDraw(chart) {
+        if (!isCandle) return;
+        const { ctx, scales: { x, y } } = chart;
+        const bodyW = Math.max(2, Math.min(11, Math.floor((chart.chartArea.right - chart.chartArea.left) / (labels.length || 1) * 0.68)));
+        ctx.save();
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i], o = p.o ?? p.c, h = p.h ?? p.c, l = p.l ?? p.c, c = p.c;
+          const xP = x.getPixelForValue(i), yO = y.getPixelForValue(o), yH = y.getPixelForValue(h), yL = y.getPixelForValue(l), yC = y.getPixelForValue(c);
+          const col = c > o ? '#ef4444' : (c < o ? '#3b82f6' : '#94a3b8');
+          ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(xP, yH); ctx.lineTo(xP, yL); ctx.stroke();
+          ctx.fillStyle = col; ctx.fillRect(xP - bodyW / 2, Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
+        }
+        ctx.restore();
+      }
+    };
+
+    chartInstance = new Chart(document.getElementById('unifiedChart').getContext('2d'), {
+      type: 'line', data: { labels, datasets }, plugins: [candlePlugin],
+      options: {
+        responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { color: '#cbd5e1', boxWidth: 12, filter: it => !it.text.startsWith('(') } },
+          tooltip: {
+            filter: it => !it.dataset.label.startsWith('('),
+            callbacks: {
+              label: (ctxItem) => {
+                if (isCandle && ctxItem.dataset.label === s.name) {
+                  const p = pts[ctxItem.dataIndex];
+                  if (p) return [`시가 ${fmtNum(p.o??p.c,s.decimals)} · 고가 ${fmtNum(p.h??p.c,s.decimals)}`, `저가 ${fmtNum(p.l??p.c,s.decimals)} · 종가 ${fmtNum(p.c,s.decimals)}`];
+                }
+                return `${ctxItem.dataset.label}: ${fmtNum(ctxItem.parsed.y, s.decimals)}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { ticks: { color: '#8b9bb4', maxTicksLimit: 9 }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          y: { position: 'right', ticks: { color: '#8b9bb4' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+        }
+      }
+    });
+
+    const lastPt = pts[pts.length - 1];
+    let cloudTxt = '';
+    if (lastPt && lastPt.sa != null && lastPt.sb != null) {
+      const top = Math.max(lastPt.sa, lastPt.sb), bot = Math.min(lastPt.sa, lastPt.sb);
+      const pos = l.value > top ? '구름대 위' : (l.value < bot ? '구름대 아래' : '구름대 내부');
+      cloudTxt = `<div class="ma-chip">☁️ 구름대: <strong>${fmtNum(bot,s.decimals)}~${fmtNum(top,s.decimals)}</strong> (${pos})</div>`;
+    }
+    stripEl.innerHTML = `
+      ${l.ma20 != null ? `<div class="ma-chip">20일선: <strong>${fmtNum(l.ma20,s.decimals)}</strong></div>` : ''}
+      ${l.ma60 != null ? `<div class="ma-chip">60일선: <strong>${fmtNum(l.ma60,s.decimals)}</strong></div>` : ''}
+      ${l.wMa20 != null ? `<div class="ma-chip">20주선: <strong>${fmtNum(l.wMa20,s.decimals)}</strong></div>` : ''}
+      ${cloudTxt}`;
+  }
+
+  function renderContextualInsights() {
+    const allQuotes = [];
+    (DATA.summaries || []).forEach(sm => {
+      (sm.quotes || []).forEach(q => {
+        allQuotes.push({ date: sm.date, ...q });
+      });
+    });
+
+    const targetLabel = state.activeChart === 'flow'
+      ? '외국인 수급·시장'
+      : (DATA.series.find(x => x.id === state.activeChart)?.name || state.activeChart);
+
+    const kws = INSIGHT_KEYWORDS[state.activeChart] || [targetLabel];
+    let matched = state.showAllInsights
+      ? allQuotes
+      : allQuotes.filter(q => {
+          const hay = `${q.target} ${q.situation} ${q.quote} ${q.principle}`;
+          return kws.some(k => hay.toLowerCase().includes(k.toLowerCase()));
+        });
+
+    const titleEl = document.getElementById('insightTitle');
+    const btnAll = document.getElementById('btnToggleAllInsights');
+    if (state.showAllInsights) {
+      titleEl.textContent = `💡 최근 7일 전체 인사이트 (${allQuotes.length}건)`;
+      btnAll.textContent = `${targetLabel.split(' ')[0]}만 보기`;
+    } else {
+      titleEl.textContent = `💡 ${targetLabel} 관련 인사이트 (${matched.length}건)`;
+      btnAll.textContent = '전체 보기';
+    }
+
+    const listEl = document.getElementById('insightList');
+    if (!matched.length) {
+      listEl.innerHTML = `
+        <div class="insight-item">
+          <div style="font-size:13px;color:var(--muted)">최근 7개 방송에서 <strong>${targetLabel}</strong>에 대한 별도 차트 어록이 없었습니다.</div>
+          <button class="btn" id="btnShowAllFallback" style="align-self:flex-start;margin-top:4px;">최근 전체 인사이트 보기</button>
+        </div>`;
+      document.getElementById('btnShowAllFallback').onclick = () => { state.showAllInsights = true; renderContextualInsights(); };
+      return;
+    }
+
+    listEl.innerHTML = matched.slice(0, 12).map(q => `
+      <div class="insight-item">
+        <div class="insight-item-top">
+          <span class="insight-target">${fmtInline(q.target)}</span>
+          <span class="insight-date">${q.date.slice(5)} ${q.time || ''}</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted)">상황: ${fmtInline(q.situation)}</div>
+        <div class="insight-quote">${fmtInline(q.quote)}</div>
+        <div class="insight-principle">👉 ${fmtInline(q.principle)}</div>
+      </div>`).join('');
+  }
+
+  function renderCards() {
+    const hist = DATA.krFlowHistory || [];
+    const f20 = hist.slice(-20).reduce((a, x) => a + (x.kospi ? x.kospi.foreign : 0), 0);
+    const flowCard = `
+      <div class="card ${state.activeChart === 'flow' ? 'selected' : ''}" data-id="flow">
+        <div class="card-top"><span>🌍 외국인 수급 추세</span><span class="badge flow">기본 차트</span></div>
+        <div class="card-val-row">
+          <span class="card-val ${chgClass(f20)}">${fmtEok(f20)}</span>
+          <span style="font-size:11px;color:var(--muted)">20일 누적</span>
+        </div>
+      </div>`;
+
+    const seriesCards = DATA.series.map(s => {
+      const l = s.latest; if (!l) return '';
+      return `<div class="card ${state.activeChart === s.id ? 'selected' : ''}" data-id="${s.id}">
+        <div class="card-top"><span>${s.name}</span><span class="badge">${s.category}</span></div>
+        <div class="card-val-row">
+          <span class="card-val">${fmtNum(l.value, s.decimals)} <span style="font-size:11px;color:var(--muted)">${s.unit}</span></span>
+          <span class="${chgClass(l.changePct)}" style="font-size:12px;font-weight:700">${signStr(l.changePct, 2)}%</span>
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('cardsGrid').innerHTML = flowCard + seriesCards;
+    document.querySelectorAll('#cardsGrid .card').forEach(c => {
+      c.onclick = () => {
+        state.activeChart = c.dataset.id;
+        state.showAllInsights = false;
+        renderCards();
+        renderUnifiedChart();
+        renderContextualInsights();
+        document.getElementById('singleChartPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+    });
+  }
+
+  document.getElementById('btnToggleAllInsights').onclick = () => {
+    state.showAllInsights = !state.showAllInsights;
+    renderContextualInsights();
+  };
+
+  renderHero();
+  renderThermo();
+  renderCards();
+  renderUnifiedChart();
+  renderContextualInsights();
+})();
+</script>
+</body>
+</html>
