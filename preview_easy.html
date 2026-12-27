@@ -130,22 +130,34 @@
     .sv-sec-card h4 { margin: 0 0 8px; font-size: 13.5px; color: var(--accent); }
     .sv-sec-card ul { margin: 0; padding-left: 18px; font-size: 13px; color: #d6e0f0; display: flex; flex-direction: column; gap: 5px; }
 
-    /* 2. Market Thermometer */
-    .section-title { font-size: 16px; font-weight: 800; margin: 20px 0 11px; display: flex; align-items: center; gap: 8px; }
-    .thermo-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 11px; margin-bottom: 20px;
+    .hero-thermo-bar {
+      margin-top: 12px;
+      padding: 9px 13px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+      line-height: 1.5;
     }
-    .thermo-card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-      padding: 13px 15px; display: flex; flex-direction: column; gap: 5px;
-      cursor: pointer; transition: border-color 0.15s;
-    }
-    .thermo-card:hover { border-color: var(--accent); }
-    .thermo-name { font-size: 12.5px; color: var(--muted); font-weight: 700; }
-    .thermo-val { font-size: 20px; font-weight: 800; display: flex; align-items: baseline; gap: 8px; }
-    .thermo-plain { font-size: 12px; color: #dbeafe; background: var(--panel-2); border-radius: 8px; padding: 6px 8px; line-height: 1.45; }
+    .hero-thermo-bar .th-label { font-weight: 800; color: var(--accent); margin-right: 2px; }
+    .hero-thermo-bar .th-item { cursor: pointer; transition: color 0.15s; }
+    .hero-thermo-bar .th-item:hover { color: #fff; text-decoration: underline; }
 
+    .sv-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
+    .sv-table th, .sv-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    .sv-table th { background: var(--panel-2); color: var(--accent); font-weight: 700; white-space: nowrap; }
+    .sv-table td { color: #d6e0f0; line-height: 1.5; }
+    .bottom-detail-panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 20px; margin-top: 20px;
+    }
+
+    .section-title { font-size: 16px; font-weight: 800; margin: 18px 0 11px; display: flex; align-items: center; gap: 8px; }
     .up { color: var(--up); }
     .down { color: var(--down); }
     .flat { color: var(--muted); }
@@ -218,7 +230,7 @@
 <body>
 <div class="wrap">
   <div class="preview-banner">
-    <span>🧪 <strong>가독성 개선 테스트 v2</strong> — 핵심 결론 최상단 · 단일 차트(기본: 외국인 수급) · 카드 클릭 시 우측에 해당 대상 인사이트 표시</span>
+    <span>🧪 <strong>가독성 개선 테스트 v3</strong> — 시장 온도계 상단 한 줄 통합 · 단일 차트 + 우측 인사이트 · 상세 요약 및 어록 하단 배치</span>
     <span style="color:#93c5fd">마음에 드시면 정식 배포해 드립니다!</span>
   </div>
 
@@ -230,14 +242,10 @@
     <span class="pill-info" id="updatedAt">업데이트: -</span>
   </header>
 
-  <!-- 1. HERO: Easy Core Conclusion FIRST -->
+  <!-- 1. HERO: Easy Core Conclusion + Compact Inline Thermometer -->
   <section class="hero-panel" id="heroPanel"></section>
 
-  <!-- 2. Market Thermometer: Top 5 key numbers in plain Korean -->
-  <h3 class="section-title">🚦 오늘 시장 온도계 (핵심 5개만 쉽게 보기 · 클릭하면 아래 차트 전환)</h3>
-  <section class="thermo-grid" id="thermoGrid"></section>
-
-  <!-- 3. SINGLE CHART (Left) + CONTEXTUAL CHART INSIGHTS (Right) -->
+  <!-- 2. SINGLE CHART (Left) + CONTEXTUAL CHART INSIGHTS (Right) -->
   <h3 class="section-title">📈 차트 &amp; 알상무 인사이트 (기본: 외국인 수급 · 아래 지표 클릭 시 해당 차트+인사이트 전환)</h3>
   <section class="chart-insight-layout">
     <div class="chart-panel" id="singleChartPanel">
@@ -261,11 +269,14 @@
     </aside>
   </section>
 
-  <!-- 4. Indicator Cards Selector (click to switch the single chart + right insight panel) -->
+  <!-- 3. Indicator Cards Selector -->
   <details class="detail-box" open style="border-top:none;padding-top:0;">
     <summary style="margin-bottom:10px;">📋 지표 선택 카드 (클릭하면 위 차트와 우측 인사이트가 해당 대상으로 바뀝니다)</summary>
     <section class="cards-grid" id="cardsGrid"></section>
   </details>
+
+  <!-- 4. Bottom Full Detailed Summary + Chart/Investment Insights Table -->
+  <section class="bottom-detail-panel" id="bottomDetailPanel"></section>
 </div>
 
 <script>
@@ -424,6 +435,24 @@
       </div>`).join('');
   }
 
+  function buildInlineThermoHtml() {
+    const byId = Object.fromEntries(DATA.series.map(s => [s.id, s]));
+    const hist = DATA.krFlowHistory || [];
+    const f20 = hist.slice(-20).reduce((a, x) => a + (x.kospi ? x.kospi.foreign : 0), 0);
+    const items = [
+      { target: 'flow',   txt: `외국인(20일) <strong class="${chgClass(f20)}">${fmtEok(f20)}</strong> (${f20 < 0 ? '매도 우세' : '유입 중'})` },
+      { target: 'kospi',  txt: `코스피 <strong>${fmtNum(byId.kospi?.latest?.value, 0)}</strong> (${byId.kospi?.latest?.aboveMa20 ? '20일선 위' : '20일선 아래'})` },
+      { target: 'usdkrw', txt: `원/달러 <strong>${fmtNum(byId.usdkrw?.latest?.value, 0)}원</strong> (${(byId.usdkrw?.latest?.value || 0) >= 1340 ? '강달러 부담' : '진정권'})` },
+      { target: 'us10y',  txt: `미10년 금리 <strong>${fmtNum(byId.us10y?.latest?.value, 2)}%</strong> (${(byId.us10y?.latest?.value || 0) >= 5.0 ? '고금리 부담' : '안정 탐색'})` },
+      { target: 'vix',    txt: `공포지수(VIX) <strong>${fmtNum(byId.vix?.latest?.value, 1)}</strong> (${(byId.vix?.latest?.value || 20) <= 16 ? '저변동성 주의' : '변동성 경계'})` }
+    ];
+    return `
+      <div class="hero-thermo-bar">
+        <span class="th-label">🚦 오늘 시장 온도계:</span>
+        ${items.map(it => `<span class="th-item" data-target="${it.target}">${it.txt}</span>`).join('')}
+      </div>`;
+  }
+
   function renderHero() {
     const list = DATA.summaries || [];
     if (!list.length) return;
@@ -438,12 +467,6 @@
     const tabsHtml = list.map((x, idx) =>
       `<button class="btn ${idx === state.summaryIdx ? 'active' : ''}" data-sidx="${idx}">${x.date.slice(5)} (${x.kind || '요약'})</button>`
     ).join('');
-
-    const secHtml = (sm.sections || []).map(sec => {
-      const bullets = sec.body.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
-        .map(l => `<li>${fmtInline(l.replace(/^-\s*/, ''))}</li>`).join('');
-      return `<div class="sv-sec-card"><h4>${fmtInline(sec.heading)}</h4><ul>${bullets}</ul></div>`;
-    }).join('');
 
     document.getElementById('heroPanel').innerHTML = `
       <div class="hero-top">
@@ -463,6 +486,8 @@
         </div>
       </div>
 
+      ${buildInlineThermoHtml()}
+
       <div class="action-grid">
         <div class="action-card buy">
           <h3>🟢 매수 / 분할 매수 의견</h3>
@@ -478,64 +503,14 @@
         </div>
       </div>
       <div class="disclaimer">※ 알상무 유튜브 발언을 알기 쉽게 정리한 참고 요약이며, 투자 판단의 최종 책임은 본인에게 있습니다.</div>
-
-      <details class="detail-box">
-        <summary>📖 전체 상세 요약 펼쳐보기 (시황 · 차트 · 종목 · 전략 원문)</summary>
-        <div class="sv-sections">${secHtml}</div>
-      </details>
     `;
 
     document.querySelectorAll('#heroTabs button').forEach(b => {
-      b.onclick = () => { state.summaryIdx = Number(b.dataset.sidx); renderHero(); };
+      b.onclick = () => { state.summaryIdx = Number(b.dataset.sidx); renderHero(); renderBottomDetail(); };
     });
-  }
-
-  function renderThermo() {
-    const byId = Object.fromEntries(DATA.series.map(s => [s.id, s]));
-    const hist = DATA.krFlowHistory || [];
-    const f20 = hist.slice(-20).reduce((a, x) => a + (x.kospi ? x.kospi.foreign : 0), 0);
-
-    const items = [
-      {
-        target: 'flow', name: '외국인 최근 20일 누적 (코스피)',
-        val: fmtEok(f20), chg: f20 >= 0 ? 1 : -1, hidePct: true,
-        plain: f20 < 0 ? '외국인이 한 달째 파는 중 (복귀 신호 대기)' : '외국인 자금이 다시 들어오는 중 👍'
-      },
-      {
-        target: 'kospi', name: '한국 증시 (코스피)',
-        val: fmtNum(byId.kospi?.latest?.value, 2), chg: byId.kospi?.latest?.changePct,
-        plain: byId.kospi?.latest?.aboveMa20 ? '단기 흐름(20일선) 위에서 버티는 중 👍' : '단기 흐름(20일선) 아래라 신중 필요 ⚠️'
-      },
-      {
-        target: 'usdkrw', name: '원/달러 환율',
-        val: fmtNum(byId.usdkrw?.latest?.value, 1) + '원', chg: byId.usdkrw?.latest?.changePct,
-        plain: (byId.usdkrw?.latest?.value || 0) >= 1340 ? '환율이 높아 외국인 자금 유입에 부담 ⚠️' : '1,340원 아래로 비교적 진정 구간'
-      },
-      {
-        target: 'us10y', name: '미국 10년 금리',
-        val: fmtNum(byId.us10y?.latest?.value, 2) + '%', chg: byId.us10y?.latest?.changePct,
-        plain: (byId.us10y?.latest?.value || 0) >= 5.0 ? '5% 돌파! 주식 시장에 부담을 주는 고금리 ⚠️' : '5% 아래에서 안정 탐색 중'
-      },
-      {
-        target: 'vix', name: '시장 공포지수 (VIX)',
-        val: fmtNum(byId.vix?.latest?.value, 2), chg: byId.vix?.latest?.changePct,
-        plain: (byId.vix?.latest?.value || 20) <= 16 ? '시장이 너무 조용한 구간 (갑작스런 출렁임 주의)' : '변동성이 다소 높은 구간'
-      }
-    ];
-
-    document.getElementById('thermoGrid').innerHTML = items.map(it => `
-      <div class="thermo-card" data-target="${it.target}">
-        <div class="thermo-name">${it.name}</div>
-        <div class="thermo-val">
-          <span>${it.val}</span>
-          ${!it.hidePct && it.chg !== undefined ? `<span class="${chgClass(it.chg)}" style="font-size:13px">${signStr(it.chg, 2)}%</span>` : ''}
-        </div>
-        <div class="thermo-plain">${it.plain}</div>
-      </div>`).join('');
-
-    document.querySelectorAll('.thermo-card').forEach(c => {
-      c.onclick = () => {
-        state.activeChart = c.dataset.target;
+    document.querySelectorAll('.hero-thermo-bar .th-item').forEach(el => {
+      el.onclick = () => {
+        state.activeChart = el.dataset.target;
         state.showAllInsights = false;
         renderCards();
         renderUnifiedChart();
@@ -543,6 +518,44 @@
         document.getElementById('singleChartPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
       };
     });
+  }
+
+  function renderBottomDetail() {
+    const list = DATA.summaries || [];
+    if (!list.length) return;
+    const sm = list[state.summaryIdx] || list[0];
+    const secHtml = (sm.sections || []).map(sec => {
+      const bullets = sec.body.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+        .map(l => `<li>${fmtInline(l.replace(/^-\s*/, ''))}</li>`).join('');
+      return `<div class="sv-sec-card"><h4>${fmtInline(sec.heading)}</h4><ul>${bullets}</ul></div>`;
+    }).join('');
+
+    const quotesHtml = (sm.quotes && sm.quotes.length) ? `
+      <div style="margin-top:16px;">
+        <h4 style="margin:0 0 8px;font-size:14px;color:var(--accent);">💡 차트·투자 인사이트 어록 전체 (${sm.date} · ${sm.quotes.length}건)</h4>
+        <div style="overflow-x:auto;">
+          <table class="sv-table">
+            <thead><tr><th>대상</th><th>상황</th><th>알상무 해석·워딩</th><th>일반화된 원칙</th><th>시점</th></tr></thead>
+            <tbody>
+              ${sm.quotes.map(q => `<tr>
+                <td style="white-space:nowrap;font-weight:700;color:#fff">${fmtInline(q.target)}</td>
+                <td>${fmtInline(q.situation)}</td>
+                <td>${fmtInline(q.quote)}</td>
+                <td>${fmtInline(q.principle)}</td>
+                <td style="white-space:nowrap;color:var(--muted)">${fmtInline(q.time)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>` : '';
+
+    document.getElementById('bottomDetailPanel').innerHTML = `
+      <details class="detail-box" style="margin-top:0;border-top:none;padding-top:0;">
+        <summary style="font-size:14.5px;">📖 ${sm.date} 전체 상세 요약 &amp; 차트·투자 인사이트 어록 펼쳐보기 (시황 · 차트 · 종목 · 전략 · 어록 ${(sm.quotes || []).length}건)</summary>
+        <div class="sv-sections">${secHtml}</div>
+        ${quotesHtml}
+      </details>
+    `;
   }
 
   function renderUnifiedChart() {
@@ -820,10 +833,10 @@
   };
 
   renderHero();
-  renderThermo();
   renderCards();
   renderUnifiedChart();
   renderContextualInsights();
+  renderBottomDetail();
 })();
 </script>
 </body>
