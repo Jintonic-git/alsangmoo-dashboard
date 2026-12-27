@@ -214,6 +214,69 @@
     .card-val { font-size: 16.5px; font-weight: 800; }
     .badge { font-size: 10px; padding: 2px 6px; border-radius: 5px; font-weight: 600; background: var(--panel-2); color: var(--muted); white-space: nowrap; }
     .badge.flow { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+
+    /* Mobile Optimization (<= 640px) */
+    @media (max-width: 640px) {
+      .wrap { padding: 12px 12px 48px; }
+      header { gap: 8px; margin-bottom: 12px; padding-bottom: 10px; }
+      header h1 { font-size: 17.5px; }
+      header .sub { font-size: 12px; }
+      .pill-info { font-size: 11px; padding: 4px 9px; }
+
+      .hero-panel { padding: 14px 14px; border-radius: 13px; margin-bottom: 14px; }
+      .hero-top { gap: 8px; margin-bottom: 10px; }
+      .hero-tabs {
+        flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        max-width: 100%; padding-bottom: 4px; scrollbar-width: none;
+      }
+      .hero-tabs::-webkit-scrollbar { display: none; }
+      .hero-tabs .btn { flex: 0 0 auto; font-size: 11.5px; padding: 5px 9px; }
+
+      .hero-headline { flex-direction: column; gap: 10px; margin-bottom: 10px; }
+      .weather-badge {
+        width: 100%; min-width: 0; display: flex; align-items: center; justify-content: center;
+        gap: 8px; padding: 7px 12px;
+      }
+      .weather-badge .icon { font-size: 19px; }
+      .weather-badge .label { margin-top: 0; font-size: 13px; }
+      .hero-summary-box { min-width: 0; width: 100%; }
+      .hero-title { font-size: 12.5px; }
+      .hero-easy-text { font-size: 14.5px; line-height: 1.6; }
+      .hero-easy-bullets { font-size: 13px; padding-left: 16px; }
+
+      .hero-thermo-bar {
+        display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 8px;
+        padding: 9px 10px; font-size: 11.5px;
+      }
+      .hero-thermo-bar .th-label { grid-column: 1 / -1; margin-bottom: 2px; font-size: 12px; }
+
+      .action-grid { grid-template-columns: 1fr; gap: 9px; margin-top: 12px; }
+      .action-card { padding: 12px 13px; }
+      .action-card h3 { font-size: 13.5px; margin-bottom: 8px; }
+      .op-row { grid-template-columns: 9px minmax(64px, 92px) 1fr; column-gap: 6px; font-size: 12.5px; }
+      .op-subj { white-space: normal; word-break: keep-all; }
+
+      .section-title { font-size: 14.5px; margin: 14px 0 9px; }
+      .chart-panel, .insight-panel { padding: 13px 13px; border-radius: 12px; }
+      .chart-top h2 { font-size: 15px; }
+      .chart-meta { font-size: 11.5px; }
+      .chart-canvas-wrap { height: 240px; }
+      .btn-group button { padding: 4px 7px; font-size: 11px; }
+      .ma-strip { gap: 5px; font-size: 11px; }
+      .ma-chip { padding: 3px 7px; }
+      .insight-list { max-height: 300px; }
+
+      .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 7px; }
+      .card { padding: 9px 10px; }
+      .card-top { font-size: 11.5px; }
+      .card-val { font-size: 14.5px; }
+
+      .bottom-detail-panel { padding: 13px 13px; margin-top: 14px; }
+      .sv-sections { grid-template-columns: 1fr; gap: 9px; }
+      .sv-sec-card { padding: 11px 12px; }
+      .sv-sec-card ul { font-size: 12.5px; }
+      .sv-table { min-width: 580px; font-size: 11.5px; }
+    }
   </style>
 </head>
 <body>
