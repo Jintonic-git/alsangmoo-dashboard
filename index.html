@@ -444,6 +444,7 @@
 
   <!-- PAGE 3: 교차검증 -->
   <div class="page-view" id="page-dual">
+    <section class="feature-panel" id="anmullaPanel"></section>
     <section class="feature-panel" id="dualPanel"></section>
   </div>
 
@@ -525,6 +526,7 @@
     activePage: 'alsangmoo',
     summaryIdx: 0,
     habonoIdx: 0,
+    anmullaIdx: 0,
     dualIdx: 0,
     trackerFilter: 'all',
     activeChart: 'flow', // 'flow' (default!) or indicator id ('kospi', 'nvda', ...)
@@ -819,6 +821,54 @@
     `;
     el.querySelectorAll('.sig-card').forEach(card => {
       card.onclick = () => jumpToChart(card.dataset.target);
+    });
+  }
+
+  function renderAnmullaPanel() {
+    const el = document.getElementById('anmullaPanel');
+    const list = DATA.anmullaSummaries || [];
+    if (!list.length) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    if (state.anmullaIdx >= list.length) state.anmullaIdx = 0;
+    const am = list[state.anmullaIdx];
+    const tabsHtml = list.length > 1
+      ? `<div class="hero-tabs" id="anmullaTabs">${list.map((x, i) => `<button class="btn ${i === state.anmullaIdx ? 'active' : ''}" data-aidx="${i}">${x.date.slice(5)}</button>`).join('')}</div>`
+      : '';
+
+    const toUl = arr => (arr && arr.length)
+      ? `<ul style="margin:0;padding-left:18px;font-size:13px;color:#e2e8f0;display:flex;flex-direction:column;gap:7px;">${arr.map(x => `<li>${fmtInline(x)}</li>`).join('')}</ul>`
+      : '<div style="font-size:12.5px;color:var(--muted)">해당 항목 없음</div>';
+
+    el.innerHTML = `
+      <div class="feature-head">
+        <h2>🎙️ 안물라 동반 출연 교차검증 (${am.date})</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          ${tabsHtml}
+          ${am.url ? `<a class="btn" href="${am.url}" target="_blank" style="text-decoration:none">▶ 유튜브 원문 보기</a>` : ''}
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12.5px;color:var(--muted);font-weight:700;margin-bottom:4px;">📌 ${fmtInline(am.title)}</div>
+        <p style="margin:0;font-size:14.5px;font-weight:600;color:#fff;line-height:1.6;">${fmtInline(am.oneLine)}</p>
+      </div>
+      <div class="dual-top-grid">
+        <div class="dual-box consensus">
+          <h3>🤝 두 사람 동반 합의 (컨센서스)</h3>
+          ${toUl(am.consensus)}
+        </div>
+        <div class="dual-box divergence">
+          <h3>⚡ 시각 차이 · 토론 포인트</h3>
+          ${toUl(am.divergence)}
+        </div>
+      </div>
+      ${(am.stocks && am.stocks.length) ? `
+        <div class="dual-box" style="margin-top:0;">
+          <h3 style="color:var(--accent);">📌 방송 내 주요 종목 · 레벨 코멘트</h3>
+          ${toUl(am.stocks)}
+        </div>` : ''}
+    `;
+    el.querySelectorAll('#anmullaTabs button').forEach(b => {
+      b.onclick = () => { state.anmullaIdx = Number(b.dataset.aidx); renderAnmullaPanel(); };
     });
   }
 
@@ -1292,6 +1342,7 @@
   renderHero();
   renderHabonoPage();
   renderSignals();
+  renderAnmullaPanel();
   renderDualBriefing();
   renderCards();
   renderUnifiedChart();
