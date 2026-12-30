@@ -215,6 +215,79 @@
     .badge { font-size: 10px; padding: 2px 6px; border-radius: 5px; font-weight: 600; background: var(--panel-2); color: var(--muted); white-space: nowrap; }
     .badge.flow { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
 
+    /* New Feature Panels: Signals, Dual-Channel Comparison, Call Tracker */
+    .feature-panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 18px; margin-bottom: 18px;
+    }
+    .feature-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .feature-head h2 { margin: 0; font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+    .sig-summary-pills { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
+    .sig-pill { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2); }
+    .sig-pill.g { color: #34d399; border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.1); }
+    .sig-pill.y { color: #fbbf24; border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.1); }
+    .sig-pill.r { color: #f87171; border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.1); }
+
+    .signals-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 1024px) { .signals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .sig-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-left: 4px solid var(--muted);
+      border-radius: 10px; padding: 11px 12px; cursor: pointer; transition: transform 0.12s, border-color 0.15s;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .sig-card:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .sig-card.green { border-left-color: var(--green); }
+    .sig-card.yellow { border-left-color: var(--amber); }
+    .sig-card.red { border-left-color: var(--up); }
+    .sig-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; }
+    .sig-badge { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+    .sig-card.green .sig-badge { background: rgba(16,185,129,0.16); color: #34d399; }
+    .sig-card.yellow .sig-badge { background: rgba(245,158,11,0.16); color: #fbbf24; }
+    .sig-card.red .sig-badge { background: rgba(239,68,68,0.16); color: #f87171; }
+    .sig-new { background: #2563eb; color: #fff; font-size: 9.5px; padding: 1px 5px; border-radius: 4px; margin-left: 4px; }
+    .sig-metric { font-size: 13px; font-weight: 700; color: #fff; }
+    .sig-reason { font-size: 11.5px; color: #cbd5e1; line-height: 1.45; }
+
+    .dual-top-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .dual-box {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px;
+    }
+    .dual-box.consensus { border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.06); }
+    .dual-box.divergence { border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.06); }
+    .dual-box h3 { margin: 0 0 8px; font-size: 13.5px; font-weight: 800; }
+    .dual-box.consensus h3 { color: #34d399; }
+    .dual-box.divergence h3 { color: #fbbf24; }
+    .dual-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .dual-tag {
+      font-size: 12px; padding: 4px 9px; border-radius: 8px; background: rgba(15,23,42,0.75);
+      border: 1px solid var(--border); color: #e2e8f0; line-height: 1.4;
+    }
+    .dual-compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .dual-ch-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px;
+    }
+    .dual-ch-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12.5px; }
+    .dual-ch-name { font-weight: 800; color: var(--accent); }
+    .dual-ch-weather { font-size: 11.5px; color: #cbd5e1; background: var(--bg); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); }
+    .dual-ch-line { font-size: 13px; color: #e2e8f0; margin: 0; line-height: 1.55; }
+
+    .tracker-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .kpi-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 13px; }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 20px; font-weight: 800; color: #fff; margin-top: 2px; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .status-pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .status-pill.hit { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+    .status-pill.miss { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+    .status-pill.open { background: rgba(56,189,248,0.14); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); }
+    .ch-switch { display: inline-flex; background: var(--bg); padding: 3px; border-radius: 9px; border: 1px solid var(--border); gap: 3px; }
+    .ch-switch button { border: none; background: transparent; color: var(--muted); padding: 4px 11px; font-size: 12px; border-radius: 6px; cursor: pointer; font-weight: 700; }
+    .ch-switch button.active { background: #0284c7; color: #fff; }
+    .asset-link { color: var(--accent); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
     /* Mobile Optimization (<= 640px) */
     @media (max-width: 640px) {
       .wrap { padding: 12px 12px 48px; }
@@ -276,6 +349,11 @@
       .sv-sec-card { padding: 11px 12px; }
       .sv-sec-card ul { font-size: 12.5px; }
       .sv-table { min-width: 580px; font-size: 11.5px; }
+      .feature-panel { padding: 13px 13px; margin-bottom: 14px; }
+      .signals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .sig-card { padding: 9px 10px; }
+      .dual-top-grid, .dual-compare-grid { grid-template-columns: 1fr; gap: 9px; }
+      .tracker-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
     }
   </style>
 </head>
@@ -292,6 +370,12 @@
 
   <!-- 1. HERO: Easy Core Conclusion + Compact Inline Thermometer -->
   <section class="hero-panel" id="heroPanel"></section>
+
+  <!-- 1.5 RULE-BASED SIGNALS PANEL -->
+  <section class="feature-panel" id="signalsPanel"></section>
+
+  <!-- 1.6 DUAL-CHANNEL CONSENSUS vs DIVERGENCE PANEL -->
+  <section class="feature-panel" id="dualPanel"></section>
 
   <!-- 2. SINGLE CHART (Left) + CONTEXTUAL CHART INSIGHTS (Right) -->
   <h3 class="section-title">📈 차트 &amp; 알상무 인사이트 (기본: 외국인 수급 · 아래 지표 클릭 시 해당 차트+인사이트 전환)</h3>
@@ -322,6 +406,9 @@
     <summary style="margin-bottom:10px;">📋 지표 선택 카드 (클릭하면 위 차트와 우측 인사이트가 해당 대상으로 바뀝니다)</summary>
     <section class="cards-grid" id="cardsGrid"></section>
   </details>
+
+  <!-- 3.5 ADVISOR CALL ACCURACY TRACKER -->
+  <section class="feature-panel" id="trackerPanel"></section>
 
   <!-- 4. Bottom Full Detailed Summary + Chart/Investment Insights Table -->
   <section class="bottom-detail-panel" id="bottomDetailPanel"></section>
@@ -396,7 +483,10 @@
   };
 
   const state = {
+    activeChannel: 'alsangmoo',
     summaryIdx: 0,
+    dualIdx: 0,
+    trackerFilter: 'all',
     activeChart: 'flow', // 'flow' (default!) or indicator id ('kospi', 'nvda', ...)
     flowMkt: 'kospi',
     flowRange: 520,
@@ -501,11 +591,28 @@
       </div>`;
   }
 
+  function getChannelList() {
+    const cs = DATA.channelSummaries || {};
+    const list = cs[state.activeChannel];
+    if (list && list.length) return list;
+    return DATA.summaries || [];
+  }
+
+  function jumpToChart(targetId) {
+    state.activeChart = targetId;
+    state.showAllInsights = false;
+    renderCards();
+    renderUnifiedChart();
+    renderContextualInsights();
+    document.getElementById('singleChartPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   function renderHero() {
-    const list = DATA.summaries || [];
+    const list = getChannelList();
     if (!list.length) return;
+    if (state.summaryIdx >= list.length) state.summaryIdx = 0;
     const sm = list[state.summaryIdx] || list[0];
-    let easy = EASY_OVERRIDES[sm.date];
+    let easy = (state.activeChannel === 'alsangmoo') ? EASY_OVERRIDES[sm.date] : null;
     if (sm.easyHeadline) {
       const wParts = (sm.easyWeather || '🌤️ 시장 점검').trim().split(/\s+/);
       easy = {
@@ -522,9 +629,19 @@
       `<button class="btn ${idx === state.summaryIdx ? 'active' : ''}" data-sidx="${idx}">${x.date.slice(5)} (${x.kind || '요약'})</button>`
     ).join('');
 
+    const hasHabono = DATA.channelSummaries && DATA.channelSummaries.habono && DATA.channelSummaries.habono.length > 0;
+    const chLabel = state.activeChannel === 'habono' ? '하보노' : '알상무';
+
     document.getElementById('heroPanel').innerHTML = `
       <div class="hero-top">
-        <div class="hero-tabs" id="heroTabs">${tabsHtml}</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          ${hasHabono ? `
+            <div class="ch-switch" id="heroChSwitch">
+              <button data-ch="alsangmoo" class="${state.activeChannel === 'alsangmoo' ? 'active' : ''}">알상무</button>
+              <button data-ch="habono" class="${state.activeChannel === 'habono' ? 'active' : ''}">하보노</button>
+            </div>` : ''}
+          <div class="hero-tabs" id="heroTabs">${tabsHtml}</div>
+        </div>
         ${sm.url ? `<a class="btn" href="${sm.url}" target="_blank" style="text-decoration:none">▶ 유튜브 원문 보기</a>` : ''}
       </div>
 
@@ -534,7 +651,7 @@
           <div class="label">${easy.weather.label}</div>
         </div>
         <div class="hero-summary-box">
-          <div class="hero-title">📌 ${sm.date} 핵심 결론 — ${fmtInline(sm.title)}</div>
+          <div class="hero-title">📌 ${sm.date} [${chLabel}] 핵심 결론 — ${fmtInline(sm.title)}</div>
           <p class="hero-easy-text">${fmtInline(easy.headline)}</p>
           ${easy.bullets.length ? `<ul class="hero-easy-bullets">${easy.bullets.map(b => `<li>${fmtInline(b)}</li>`).join('')}</ul>` : ''}
         </div>
@@ -556,26 +673,220 @@
           <div class="op-list">${renderOpList(ops.avoid, '특별한 매도 언급 없음')}</div>
         </div>
       </div>
-      <div class="disclaimer">※ 알상무 유튜브 발언을 알기 쉽게 정리한 참고 요약이며, 투자 판단의 최종 책임은 본인에게 있습니다.</div>
+      <div class="disclaimer">※ ${chLabel} 유튜브 발언을 알기 쉽게 정리한 참고 요약이며, 투자 판단의 최종 책임은 본인에게 있습니다.</div>
     `;
 
+    document.querySelectorAll('#heroChSwitch button').forEach(b => {
+      b.onclick = () => { state.activeChannel = b.dataset.ch; state.summaryIdx = 0; renderHero(); renderBottomDetail(); };
+    });
     document.querySelectorAll('#heroTabs button').forEach(b => {
       b.onclick = () => { state.summaryIdx = Number(b.dataset.sidx); renderHero(); renderBottomDetail(); };
     });
     document.querySelectorAll('.hero-thermo-bar .th-item').forEach(el => {
-      el.onclick = () => {
-        state.activeChart = el.dataset.target;
-        state.showAllInsights = false;
-        renderCards();
-        renderUnifiedChart();
-        renderContextualInsights();
-        document.getElementById('singleChartPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      };
+      el.onclick = () => jumpToChart(el.dataset.target);
+    });
+  }
+
+  function renderSignals() {
+    const el = document.getElementById('signalsPanel');
+    const sigs = DATA.signals || [];
+    const sum = DATA.signalSummary || {};
+    if (!sigs.length) { el.style.display = 'none'; return; }
+    el.style.display = '';
+
+    el.innerHTML = `
+      <div class="feature-head">
+        <h2>🚦 알상무 룰 자동 신호등 <span style="font-size:12px;font-weight:600;color:var(--muted)">(클릭 시 해당 차트 이동)</span></h2>
+        <div class="sig-summary-pills">
+          <span class="sig-pill">${fmtInline(sum.overall || '')}</span>
+          <span class="sig-pill g">🟢 강세 ${sum.green ?? 0}</span>
+          <span class="sig-pill y">🟡 주의 ${sum.yellow ?? 0}</span>
+          <span class="sig-pill r">🔴 경계 ${sum.red ?? 0}</span>
+        </div>
+      </div>
+      <div class="signals-grid">
+        ${sigs.map(sg => `
+          <div class="sig-card ${sg.status}" data-target="${sg.target}" title="${fmtInline(sg.rule)}">
+            <div class="sig-card-top">
+              <span>${fmtInline(sg.name)}${sg.changed ? '<span class="sig-new">NEW</span>' : ''}</span>
+              <span class="sig-badge">${fmtInline(sg.badge)}</span>
+            </div>
+            <div class="sig-metric">${fmtInline(sg.metric)}</div>
+            <div class="sig-reason">${fmtInline(sg.reason)}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    el.querySelectorAll('.sig-card').forEach(card => {
+      card.onclick = () => jumpToChart(card.dataset.target);
+    });
+  }
+
+  function renderDualBriefing() {
+    const el = document.getElementById('dualPanel');
+    const pairs = DATA.dualBriefings || [];
+    if (!pairs.length) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    if (state.dualIdx >= pairs.length) state.dualIdx = 0;
+    const d = pairs[state.dualIdx];
+
+    const tabsHtml = pairs.length > 1
+      ? `<div class="hero-tabs" id="dualTabs">${pairs.map((p, i) => `<button class="btn ${i === state.dualIdx ? 'active' : ''}" data-didx="${i}">${p.date.slice(5)}</button>`).join('')}</div>`
+      : '';
+
+    const consHtml = (d.consensus && d.consensus.length)
+      ? d.consensus.map(c => `<span class="dual-tag"><strong>${fmtInline(c.topic)}</strong> · ${fmtInline(c.label)}</span>`).join('')
+      : '<span style="font-size:12.5px;color:var(--muted)">같은 종목·섹터에 대한 직접 일치 항목 없음</span>';
+
+    const divItems = [];
+    (d.divergence || []).forEach(dv => {
+      divItems.push(`<span class="dual-tag"><strong>${fmtInline(dv.topic)}</strong> · 알상무 ${fmtInline(dv.alLabel)} vs 하보노 ${fmtInline(dv.hbLabel)}</span>`);
+    });
+    if (d.alFocus && d.alFocus.length) {
+      divItems.push(`<span class="dual-tag"><strong>알상무 단독 관심</strong> · ${fmtInline(d.alFocus.join(', '))}</span>`);
+    }
+    if (d.hbFocus && d.hbFocus.length) {
+      divItems.push(`<span class="dual-tag"><strong>하보노 단독 관심</strong> · ${fmtInline(d.hbFocus.join(', '))}</span>`);
+    }
+    const divHtml = divItems.length
+      ? divItems.join('')
+      : '<span style="font-size:12.5px;color:var(--muted)">뚜렷한 시각 괴리 없음</span>';
+
+    el.innerHTML = `
+      <div class="feature-head">
+        <h2>⚔️ 알상무 × 하보노 교차 검증 (${d.date})</h2>
+        ${tabsHtml}
+      </div>
+      <div class="dual-top-grid">
+        <div class="dual-box consensus">
+          <h3>🤝 공통 합의 (컨센서스)</h3>
+          <div class="dual-tags">${consHtml}</div>
+        </div>
+        <div class="dual-box divergence">
+          <h3>⚡ 시각 차이 &amp; 채널별 보완 포인트</h3>
+          <div class="dual-tags">${divHtml}</div>
+        </div>
+      </div>
+      <div class="dual-compare-grid">
+        <div class="dual-ch-card">
+          <div class="dual-ch-head">
+            <span class="dual-ch-name">🧭 알상무 (${d.alDate})</span>
+            <span class="dual-ch-weather">${fmtInline(d.alWeather || '매크로·지수')}</span>
+          </div>
+          <p class="dual-ch-line">${fmtInline(d.alOneLine)}</p>
+        </div>
+        <div class="dual-ch-card">
+          <div class="dual-ch-head">
+            <span class="dual-ch-name">🔥 하보노 (${d.hbDate})</span>
+            <span class="dual-ch-weather">${fmtInline(d.hbWeather || '섹터·순환매')}</span>
+          </div>
+          <p class="dual-ch-line">${fmtInline(d.hbOneLine)}</p>
+        </div>
+      </div>
+    `;
+    el.querySelectorAll('#dualTabs button').forEach(b => {
+      b.onclick = () => { state.dualIdx = Number(b.dataset.didx); renderDualBriefing(); };
+    });
+  }
+
+  function renderCallTracker() {
+    const el = document.getElementById('trackerPanel');
+    const tr = DATA.callTracker;
+    if (!tr || !tr.calls || !tr.calls.length) { el.style.display = 'none'; return; }
+    el.style.display = '';
+
+    const stAll = tr.stats.all || {};
+    const stAl = tr.stats.alsangmoo || {};
+    const stHb = tr.stats.habono || {};
+    const fmtRate = s => (s.hitRate != null ? `${s.hitRate}%` : '-');
+    const fmtSub = s => `적중 ${s.hits || 0} · 빗나감 ${s.misses || 0} · 진행 ${s.open || 0}`;
+
+    const filtered = tr.calls.filter(c => {
+      if (state.trackerFilter === 'all') return true;
+      if (state.trackerFilter === 'alsangmoo' || state.trackerFilter === 'habono') return c.channel === state.trackerFilter;
+      return c.status === state.trackerFilter;
+    });
+
+    const dirLabel = { up: '▲ 상승', down: '▼ 하락', hold_above: '🛡 지지', hold_below: '🧱 저항' };
+    const statusBadge = {
+      hit: '<span class="status-pill hit">✅ 적중</span>',
+      miss: '<span class="status-pill miss">❌ 빗나감</span>',
+      open: '<span class="status-pill open">⏳ 진행중</span>'
+    };
+
+    const filters = [
+      { k: 'all', lbl: `전체 (${tr.calls.length})` },
+      { k: 'alsangmoo', lbl: `알상무 (${stAl.total || 0})` },
+      { k: 'habono', lbl: `하보노 (${stHb.total || 0})` },
+      { k: 'hit', lbl: `✅ 적중 (${stAll.hits || 0})` },
+      { k: 'miss', lbl: `❌ 빗나감 (${stAll.misses || 0})` },
+      { k: 'open', lbl: `⏳ 진행중 (${stAll.open || 0})` }
+    ];
+
+    el.innerHTML = `
+      <div class="feature-head">
+        <h2>🎯 참모 적중률 자동 복기 트래커</h2>
+        <div class="hero-tabs" id="trackerFilterTabs">
+          ${filters.map(f => `<button class="btn ${state.trackerFilter === f.k ? 'active' : ''}" data-tfk="${f.k}">${f.lbl}</button>`).join('')}
+        </div>
+      </div>
+      <div class="tracker-kpis">
+        <div class="kpi-card">
+          <div class="kpi-label">전체 확정 적중률</div>
+          <div class="kpi-val">${fmtRate(stAll)}</div>
+          <div class="kpi-sub">${fmtSub(stAll)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">🧭 알상무 적중률</div>
+          <div class="kpi-val">${fmtRate(stAl)}</div>
+          <div class="kpi-sub">${fmtSub(stAl)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">🔥 하보노 적중률</div>
+          <div class="kpi-val">${fmtRate(stHb)}</div>
+          <div class="kpi-sub">${fmtSub(stHb)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">추적 중인 콜</div>
+          <div class="kpi-val">${stAll.open || 0}건</div>
+          <div class="kpi-sub">총 ${stAll.total || 0}건 자동 대조</div>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="sv-table">
+          <thead>
+            <tr><th>날짜</th><th>채널</th><th>대상</th><th>방향</th><th>핵심 콜 · 기준</th><th>기준가 → 평가가</th><th>경과</th><th>판정</th></tr>
+          </thead>
+          <tbody>
+            ${filtered.map(c => `
+              <tr>
+                <td style="white-space:nowrap;color:var(--muted)">${c.date.slice(5)}</td>
+                <td style="white-space:nowrap;font-weight:700">${fmtInline(c.channelLabel)}</td>
+                <td style="white-space:nowrap"><span class="asset-link" data-target="${c.assetId}">${fmtInline(c.assetName)}</span></td>
+                <td style="white-space:nowrap">${dirLabel[c.direction] || c.direction}</td>
+                <td>${fmtInline(c.trigger)}</td>
+                <td style="white-space:nowrap">
+                  ${fmtNum(c.basePrice, c.decimals)} → <strong>${fmtNum(c.evalPrice, c.decimals)}</strong>
+                  <span class="${chgClass(c.returnPct)}" style="font-weight:700;margin-left:4px;">(${signStr(c.returnPct, 2)}%)</span>
+                </td>
+                <td style="white-space:nowrap;color:var(--muted)">${c.elapsedDays}/${c.horizonDays}일</td>
+                <td style="white-space:nowrap">${statusBadge[c.status] || c.status}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+    el.querySelectorAll('#trackerFilterTabs button').forEach(b => {
+      b.onclick = () => { state.trackerFilter = b.dataset.tfk; renderCallTracker(); };
+    });
+    el.querySelectorAll('.asset-link').forEach(a => {
+      a.onclick = () => jumpToChart(a.dataset.target);
     });
   }
 
   function renderBottomDetail() {
-    const list = DATA.summaries || [];
+    const list = getChannelList();
     if (!list.length) return;
     const sm = list[state.summaryIdx] || list[0];
     const secHtml = (sm.sections || []).map(sec => {
@@ -902,9 +1213,12 @@
   };
 
   renderHero();
+  renderSignals();
+  renderDualBriefing();
   renderCards();
   renderUnifiedChart();
   renderContextualInsights();
+  renderCallTracker();
   renderBottomDetail();
 })();
 </script>
